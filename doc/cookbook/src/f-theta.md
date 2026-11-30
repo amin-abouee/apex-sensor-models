@@ -116,15 +116,15 @@ mutating in place, unlike the other models).
 ## Example
 
 ```rust
-use apex_camera_models::FThetaCamera;
+use apex_sensor_models::camera::FThetaCamera;
 
 let camera = FThetaCamera::new(
     640.0, 400.0,
-    apex_camera_models::DistortionModel::FTheta {
+    apex_sensor_models::camera::DistortionModel::FTheta {
         k1: 800.0, k2: -0.5, k3: 0.1, k4: -0.01,
     },
 )?;
-# Ok::<(), apex_camera_models::CameraModelError>(())
+# Ok::<(), apex_sensor_models::camera::CameraModelError>(())
 ```
 
 ## References

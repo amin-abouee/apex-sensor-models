@@ -5,7 +5,7 @@
 //! terms, so 12 intrinsic parameters here: `fx fy cx cy`, six radial terms
 //! `k0..k5`, and two tangential terms `p0 p1`. The projection and unprojection
 //! are those of `Fisheye624` with `s0..s3 = 0`; the formulas are in
-//! [`crate::fisheye624`], and both types share one implementation.
+//! [`crate::camera::fisheye624`], and both types share one implementation.
 //!
 //! Project Aria's own vector has one focal length and 11 entries
 //! (`f cx cy k0..k5 p0 p1`); see [`Fisheye62Camera::from_aria_params`].
@@ -18,9 +18,9 @@
 //! (`Fisheye62 = FisheyeRadTanThinPrism<6, true, false, true>`) in
 //! <https://github.com/facebookresearch/projectaria_tools>.
 
-use crate::error::ErrorLogging;
-use crate::fisheye_core::{Core, NUM_K};
-use crate::{
+use crate::camera::error::ErrorLogging;
+use crate::camera::fisheye_core::{Core, NUM_K};
+use crate::camera::{
     CameraModel, DistortionModel, Fisheye624Camera, KannalaBrandtCamera, ParamError, ParamResult,
     PinholeParams, ProjectionResult, UnprojectionResult, check_param_count,
 };
@@ -53,7 +53,7 @@ impl Fisheye62Camera {
     /// # Example
     ///
     /// ```
-    /// use apex_camera_models::{CameraModel, DistortionModel, Fisheye62Camera, PinholeParams};
+    /// use apex_sensor_models::camera::{CameraModel, DistortionModel, Fisheye62Camera, PinholeParams};
     ///
     /// let pinhole = PinholeParams::new(241.6, 241.6, 322.9, 240.4)?;
     /// let distortion = DistortionModel::Fisheye62 {
@@ -62,7 +62,7 @@ impl Fisheye62Camera {
     /// };
     /// let camera = Fisheye62Camera::new(pinhole, distortion)?;
     /// assert_eq!(camera.get_model_name(), "fisheye62");
-    /// # Ok::<(), apex_camera_models::CameraModelError>(())
+    /// # Ok::<(), apex_sensor_models::camera::CameraModelError>(())
     /// ```
     pub fn new(pinhole: PinholeParams, distortion: DistortionModel) -> ParamResult<Self> {
         let model = Self {
@@ -237,7 +237,7 @@ impl CameraModel for Fisheye62Camera {
     type IntrinsicJacobian = SMatrix<f64, 2, DIM>;
     type PointJacobian = SMatrix<f64, 2, 3>;
 
-    /// Projects a camera-frame point; [`crate::ProjectionError::PointBehindCamera`]
+    /// Projects a camera-frame point; [`crate::camera::ProjectionError::PointBehindCamera`]
     /// when `z < GEOMETRIC_PRECISION`.
     fn project(&self, p_cam: &Vector3<f64>) -> ProjectionResult<Vector2<f64>> {
         self.core().project(p_cam)
@@ -355,7 +355,7 @@ mod tests {
     fn a_point_behind_the_camera_is_an_error() -> TestResult {
         assert!(matches!(
             camera()?.project(&Vector3::new(0.0, 0.2, -1.0)),
-            Err(crate::ProjectionError::PointBehindCamera { .. })
+            Err(crate::camera::ProjectionError::PointBehindCamera { .. })
         ));
         Ok(())
     }

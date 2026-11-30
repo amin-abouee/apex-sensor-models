@@ -102,12 +102,12 @@ strict form is a drop-in replacement, not a calibrator.
 ## Example
 
 ```rust
-use apex_camera_models::{BALPinholeCameraStrict, PinholeParams, DistortionModel};
+use apex_sensor_models::camera::{BALPinholeCameraStrict, PinholeParams, DistortionModel};
 
 let pinhole = PinholeParams::new(500.0, 500.0, 0.0, 0.0)?;
 let distortion = DistortionModel::Radial { k1: -0.1, k2: 0.01 };
 let camera = BALPinholeCameraStrict::new(pinhole, distortion)?;
-# Ok::<(), apex_camera_models::CameraModelError>(())
+# Ok::<(), apex_sensor_models::camera::CameraModelError>(())
 ```
 
 ## References

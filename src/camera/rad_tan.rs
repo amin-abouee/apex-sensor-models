@@ -5,8 +5,8 @@
 //! [rad-tan cookbook chapter](../doc/cookbook/src/rad-tan.html) for the full projection,
 //! unprojection, and Jacobian derivations.
 
-use crate::error::ErrorLogging;
-use crate::{
+use crate::camera::error::ErrorLogging;
+use crate::camera::{
     CameraModel, DistortionModel, EstimationError, EstimationResult, ParamError, ParamResult,
     PinholeParams, ProjectionError, ProjectionResult, UnprojectionError, UnprojectionResult,
     check_param_count,
@@ -33,13 +33,13 @@ impl RadTanCamera {
     /// # Example
     ///
     /// ```
-    /// use apex_camera_models::{CameraModel, DistortionModel, PinholeParams, RadTanCamera};
+    /// use apex_sensor_models::camera::{CameraModel, DistortionModel, PinholeParams, RadTanCamera};
     ///
     /// let pinhole = PinholeParams::new(300.0, 300.0, 320.0, 240.0)?;
     /// let distortion = DistortionModel::BrownConrady { k1: 0.1, k2: 0.01, p1: 0.001, p2: 0.002, k3: 0.001 };
     /// let camera = RadTanCamera::new(pinhole, distortion)?;
     /// assert_eq!(camera.get_model_name(), "rad_tan");
-    /// # Ok::<(), apex_camera_models::CameraModelError>(())
+    /// # Ok::<(), apex_sensor_models::camera::CameraModelError>(())
     /// ```
     pub fn new(pinhole: PinholeParams, distortion: DistortionModel) -> ParamResult<Self> {
         let camera = Self {
@@ -50,9 +50,9 @@ impl RadTanCamera {
         Ok(camera)
     }
 
-    /// Returns `true` if the point's z-coordinate is at or above [`crate::GEOMETRIC_PRECISION`].
+    /// Returns `true` if the point's z-coordinate is at or above [`crate::camera::GEOMETRIC_PRECISION`].
     fn check_projection_condition(&self, z: f64) -> bool {
-        z >= crate::GEOMETRIC_PRECISION
+        z >= crate::camera::GEOMETRIC_PRECISION
     }
 
     /// Returns the Brown-Conrady distortion parameters as `(k1, k2, p1, p2, k3)`.
@@ -257,7 +257,7 @@ impl CameraModel for RadTanCamera {
         if !self.check_projection_condition(p_cam.z) {
             return Err(ProjectionError::PointBehindCamera {
                 z: p_cam.z,
-                min_z: crate::GEOMETRIC_PRECISION,
+                min_z: crate::camera::GEOMETRIC_PRECISION,
             });
         }
 
@@ -273,7 +273,7 @@ impl CameraModel for RadTanCamera {
 
         let radial = 1.0 + k1 * r2 + k2 * r4 + k3 * r6;
 
-        if radial <= crate::GEOMETRIC_PRECISION {
+        if radial <= crate::camera::GEOMETRIC_PRECISION {
             return Err(ProjectionError::DistortionFold { radial });
         }
 
@@ -303,7 +303,7 @@ impl CameraModel for RadTanCamera {
 
         let mut point = target_distorted_point;
 
-        const CONVERGENCE_EPS: f64 = crate::CONVERGENCE_THRESHOLD;
+        const CONVERGENCE_EPS: f64 = crate::camera::CONVERGENCE_THRESHOLD;
         const MAX_ITERATIONS: usize = 100;
 
         let (k1, k2, p1, p2, k3) = self.distortion_params();
@@ -343,7 +343,7 @@ impl CameraModel for RadTanCamera {
 
             let det = jacobian[(0, 0)] * jacobian[(1, 1)] - jacobian[(0, 1)] * jacobian[(1, 0)];
 
-            if det.abs() < crate::GEOMETRIC_PRECISION {
+            if det.abs() < crate::camera::GEOMETRIC_PRECISION {
                 return Err(UnprojectionError::SingularJacobian);
             }
 
@@ -546,8 +546,8 @@ mod tests {
         let p_cam = Vector3::new(0.0, 0.0, 1.0);
         let uv = camera.project(&p_cam)?;
 
-        assert!((uv.x - 320.0).abs() < crate::PROJECTION_TEST_TOLERANCE);
-        assert!((uv.y - 240.0).abs() < crate::PROJECTION_TEST_TOLERANCE);
+        assert!((uv.x - 320.0).abs() < crate::camera::PROJECTION_TEST_TOLERANCE);
+        assert!((uv.y - 240.0).abs() < crate::camera::PROJECTION_TEST_TOLERANCE);
 
         Ok(())
     }
@@ -566,7 +566,7 @@ mod tests {
         let p_cam = Vector3::new(0.1, 0.2, 1.0);
 
         let jac_analytical = camera.jacobian_point(&p_cam);
-        let eps = crate::NUMERICAL_DERIVATIVE_EPS;
+        let eps = crate::camera::NUMERICAL_DERIVATIVE_EPS;
 
         for i in 0..3 {
             let mut p_plus = p_cam;
@@ -585,7 +585,7 @@ mod tests {
                 );
                 let diff = (jac_analytical[(r, i)] - num_jac[r]).abs();
                 assert!(
-                    diff < crate::JACOBIAN_TEST_TOLERANCE,
+                    diff < crate::camera::JACOBIAN_TEST_TOLERANCE,
                     "Mismatch at ({}, {})",
                     r,
                     i
@@ -610,7 +610,7 @@ mod tests {
 
         let jac_analytical = camera.jacobian_intrinsics(&p_cam);
         let params: DVector<f64> = (&camera).into();
-        let eps = crate::NUMERICAL_DERIVATIVE_EPS;
+        let eps = crate::camera::NUMERICAL_DERIVATIVE_EPS;
 
         for i in 0..9 {
             let mut params_plus = params.clone();
@@ -632,7 +632,7 @@ mod tests {
                 );
                 let diff = (jac_analytical[(r, i)] - num_jac[r]).abs();
                 assert!(
-                    diff < crate::JACOBIAN_TEST_TOLERANCE,
+                    diff < crate::camera::JACOBIAN_TEST_TOLERANCE,
                     "Mismatch at ({}, {})",
                     r,
                     i
@@ -819,7 +819,7 @@ mod tests {
             k3: 0.0,
         };
         let camera = RadTanCamera::new(pinhole, distortion)?;
-        let p_min = Vector3::new(0.0, 0.0, crate::MIN_DEPTH);
+        let p_min = Vector3::new(0.0, 0.0, crate::camera::MIN_DEPTH);
         if let Ok(uv) = camera.project(&p_min) {
             assert!(uv.x.is_finite() && uv.y.is_finite());
         }

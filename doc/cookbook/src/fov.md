@@ -91,12 +91,12 @@ correspondences** are required.
 ## Example
 
 ```rust
-use apex_camera_models::{FovCamera, PinholeParams, DistortionModel};
+use apex_sensor_models::camera::{FovCamera, PinholeParams, DistortionModel};
 
 let pinhole = PinholeParams::new(300.0, 300.0, 320.0, 240.0)?;
 let distortion = DistortionModel::FOV { w: 1.0 };
 let camera = FovCamera::new(pinhole, distortion)?;
-# Ok::<(), apex_camera_models::CameraModelError>(())
+# Ok::<(), apex_sensor_models::camera::CameraModelError>(())
 ```
 
 ## References

@@ -7,8 +7,8 @@
 //! [BAL pinhole cookbook chapter](../doc/cookbook/src/bal-pinhole.html) for the projection,
 //! unprojection, and Jacobian derivations.
 
-use crate::error::ErrorLogging;
-use crate::{
+use crate::camera::error::ErrorLogging;
+use crate::camera::{
     CameraModel, DistortionModel, ParamError, ParamResult, PinholeParams, ProjectionError,
     ProjectionResult, UnprojectionResult, check_param_count, skew_symmetric,
 };
@@ -47,12 +47,12 @@ impl BALPinholeCameraStrict {
     /// # Example
     ///
     /// ```
-    /// use apex_camera_models::{BALPinholeCameraStrict, PinholeParams, DistortionModel};
+    /// use apex_sensor_models::camera::{BALPinholeCameraStrict, PinholeParams, DistortionModel};
     ///
     /// let pinhole = PinholeParams::new(500.0, 500.0, 0.0, 0.0)?;
     /// let distortion = DistortionModel::Radial { k1: -0.1, k2: 0.01 };
     /// let camera = BALPinholeCameraStrict::new(pinhole, distortion)?;
-    /// # Ok::<(), apex_camera_models::CameraModelError>(())
+    /// # Ok::<(), apex_sensor_models::camera::CameraModelError>(())
     /// ```
     pub fn new(pinhole: PinholeParams, distortion: DistortionModel) -> ParamResult<Self> {
         if (pinhole.fx - pinhole.fy).abs() > 1e-10 {
@@ -102,7 +102,7 @@ impl BALPinholeCameraStrict {
 
     /// Returns `true` if `z` is safely in front of the camera (`z < -MIN_DEPTH`).
     fn check_projection_condition(&self, z: f64) -> bool {
-        z < -crate::MIN_DEPTH
+        z < -crate::camera::MIN_DEPTH
     }
 }
 
@@ -208,7 +208,7 @@ impl CameraModel for BALPinholeCameraStrict {
     /// than `PointBehindCamera`: the `PointBehindCamera { z, min_z }` shape
     /// assumes a z-forward inequality.
     fn projection_deficit(&self, p_cam: &Vector3<f64>) -> (f64, Vector3<f64>) {
-        (p_cam.z + crate::MIN_DEPTH, Vector3::new(0.0, 0.0, 1.0))
+        (p_cam.z + crate::camera::MIN_DEPTH, Vector3::new(0.0, 0.0, 1.0))
     }
 
     /// Returns the 2×3 Jacobian of the projection with respect to the 3D point in
@@ -510,7 +510,7 @@ mod tests {
         let (d_uv_d_pcam, d_pcam_d_pose) = camera.jacobian_pose(&p_world, &pose);
         let d_uv_d_pose = d_uv_d_pcam * d_pcam_d_pose;
 
-        let eps = crate::NUMERICAL_DERIVATIVE_EPS;
+        let eps = crate::camera::NUMERICAL_DERIVATIVE_EPS;
 
         for i in 0..6 {
             let mut d = [0.0f64; 6];
@@ -539,7 +539,7 @@ mod tests {
                 );
                 let rel_err = (analytical - numerical).abs() / (1.0 + numerical.abs());
                 assert!(
-                    rel_err < crate::JACOBIAN_TEST_TOLERANCE,
+                    rel_err < crate::camera::JACOBIAN_TEST_TOLERANCE,
                     "jacobian_pose mismatch at ({r},{i}): analytical={analytical}, numerical={numerical}"
                 );
             }
@@ -560,7 +560,7 @@ mod tests {
     fn test_project_at_min_depth_boundary() -> TestResult {
         let camera = BALPinholeCameraStrict::new_no_distortion(500.0)?;
         // BAL: min depth is in negative-z direction
-        let p_min = Vector3::new(0.0, 0.0, -crate::MIN_DEPTH);
+        let p_min = Vector3::new(0.0, 0.0, -crate::camera::MIN_DEPTH);
         if let Ok(uv) = camera.project(&p_min) {
             assert!(uv.x.is_finite() && uv.y.is_finite());
         }
@@ -580,9 +580,9 @@ mod tests {
         assert_eq!(grad, Vector3::new(0.0, 0.0, 1.0));
 
         // Outside: z = 2·MIN_DEPTH ≥ -MIN_DEPTH; deficit = z + MIN_DEPTH.
-        let z = 2.0 * crate::MIN_DEPTH;
+        let z = 2.0 * crate::camera::MIN_DEPTH;
         let (deficit_bad, grad_bad) = camera.projection_deficit(&Vector3::new(0.3, -0.2, z));
-        assert!((deficit_bad - (z + crate::MIN_DEPTH)).abs() < 1e-18);
+        assert!((deficit_bad - (z + crate::camera::MIN_DEPTH)).abs() < 1e-18);
         assert!(deficit_bad > 0.0);
         assert_eq!(grad_bad, Vector3::new(0.0, 0.0, 1.0));
 

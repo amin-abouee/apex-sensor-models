@@ -1,16 +1,16 @@
-//! The mathematics shared by [`Fisheye62Camera`](crate::Fisheye62Camera) and
-//! [`Fisheye624Camera`](crate::Fisheye624Camera).
+//! The mathematics shared by [`Fisheye62Camera`](crate::camera::Fisheye62Camera) and
+//! [`Fisheye624Camera`](crate::camera::Fisheye624Camera).
 //!
 //! Fisheye62 is Fisheye624 with the thin-prism terms `s0..s3` zero, so both
 //! types delegate here and cannot drift apart. The model is Project Aria's
 //! `FisheyeRadTanThinPrism` (`numK = 6`); see the module documentation of
-//! [`crate::fisheye624`] for the formulas and the source.
+//! [`crate::camera::fisheye624`] for the formulas and the source.
 //!
 //! Parameter order of the 16 intrinsics, which is also the order of the
 //! columns of [`Core::jacobian_params`]:
 //! `fx fy cx cy k0 k1 k2 k3 k4 k5 p0 p1 s0 s1 s2 s3`.
 
-use crate::{
+use crate::camera::{
     GEOMETRIC_PRECISION, ProjectionError, ProjectionResult, UnprojectionError, UnprojectionResult,
 };
 use nalgebra::{Matrix2, SMatrix, Vector2, Vector3};

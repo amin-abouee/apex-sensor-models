@@ -55,9 +55,9 @@
 //! This is an independent implementation in Rust with analytic Jacobians; the
 //! tests check it against values computed from the reference's formulas.
 
-use crate::error::ErrorLogging;
-use crate::fisheye_core::{Core, NUM_K};
-use crate::{
+use crate::camera::error::ErrorLogging;
+use crate::camera::fisheye_core::{Core, NUM_K};
+use crate::camera::{
     CameraModel, DistortionModel, Fisheye62Camera, KannalaBrandtCamera, ParamError, ParamResult,
     PinholeParams, ProjectionResult, UnprojectionResult, check_param_count,
 };
@@ -90,7 +90,7 @@ impl Fisheye624Camera {
     /// # Example
     ///
     /// ```
-    /// use apex_camera_models::{CameraModel, DistortionModel, Fisheye624Camera, PinholeParams};
+    /// use apex_sensor_models::camera::{CameraModel, DistortionModel, Fisheye624Camera, PinholeParams};
     ///
     /// let pinhole = PinholeParams::new(241.6, 241.6, 322.9, 240.4)?;
     /// let distortion = DistortionModel::Fisheye624 {
@@ -100,7 +100,7 @@ impl Fisheye624Camera {
     /// };
     /// let camera = Fisheye624Camera::new(pinhole, distortion)?;
     /// assert_eq!(camera.get_model_name(), "fisheye624");
-    /// # Ok::<(), apex_camera_models::CameraModelError>(())
+    /// # Ok::<(), apex_sensor_models::camera::CameraModelError>(())
     /// ```
     pub fn new(pinhole: PinholeParams, distortion: DistortionModel) -> ParamResult<Self> {
         let model = Self {
@@ -270,7 +270,7 @@ impl CameraModel for Fisheye624Camera {
     type IntrinsicJacobian = SMatrix<f64, 2, DIM>;
     type PointJacobian = SMatrix<f64, 2, 3>;
 
-    /// Projects a camera-frame point; [`crate::ProjectionError::PointBehindCamera`]
+    /// Projects a camera-frame point; [`crate::camera::ProjectionError::PointBehindCamera`]
     /// when `z < GEOMETRIC_PRECISION`.
     fn project(&self, p_cam: &Vector3<f64>) -> ProjectionResult<Vector2<f64>> {
         self.core().project(p_cam)
@@ -383,7 +383,7 @@ mod tests {
         let camera = camera()?;
         assert!(matches!(
             camera.project(&Vector3::new(0.1, 0.1, -1.0)),
-            Err(crate::ProjectionError::PointBehindCamera { .. })
+            Err(crate::camera::ProjectionError::PointBehindCamera { .. })
         ));
         assert!(camera.project(&Vector3::new(1.0, 0.0, 0.0)).is_err());
         Ok(())

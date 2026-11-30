@@ -1,10 +1,10 @@
 <table>
   <tr>
     <td align="left" width="150">
-      <img src="https://raw.githubusercontent.com/amin-abouee/apex-solver/main/crates/apex-camera-models/assets/apex_camera_models.png" alt="apex-camera-models logo" width="130" />
+      <img src="https://raw.githubusercontent.com/amin-abouee/apex-solver/main/crates/apex-sensor-models/assets/apex_camera_models.png" alt="apex-sensor-models logo" width="130" />
     </td>
     <td align="left" valign="middle">
-      <h1>apex-camera-models</h1>
+      <h1>apex-sensor-models</h1>
       <b>Comprehensive camera projection models for bundle adjustment, SLAM, and Structure-from-Motion.</b>
     </td>
   </tr>
@@ -48,7 +48,7 @@ and prose now uses inline `$...$` math throughout.
 ## Cookbook
 
 For the full mathematical formulations, Jacobian derivations, and references, see the
-[apex-camera-models cookbook](doc/cookbook/src/introduction.md). The cookbook is the
+[apex-sensor-models cookbook](doc/cookbook/src/introduction.md). The cookbook is the
 canonical source for projection equations, unprojection strategies, parameter layouts,
 and validation rules. The per-model source files link back to the relevant chapter.
 
@@ -154,7 +154,7 @@ A camera can be moved to another model two ways. Some conversions are exact `Fro
 reprojection error in pixels:
 
 ```rust,ignore
-use apex_camera_models::{convert_camera, ConversionOptions};
+use apex_sensor_models::camera::{convert_camera, ConversionOptions};
 
 let (target, report) = convert_camera(&source, &initial, 640, 480, &ConversionOptions::default())?;
 println!("rms {:.3} px", report.rms_px);
@@ -284,7 +284,7 @@ blocks with it on every linearization.
 
 ```toml
 [dependencies]
-apex-camera-models = "0.5.0"
+apex-sensor-models = "0.5.0"
 ```
 
 ## Usage
@@ -292,7 +292,7 @@ apex-camera-models = "0.5.0"
 ### Basic Projection
 
 ```rust
-use apex_camera_models::{CameraModel, PinholeCamera};
+use apex_sensor_models::camera::{CameraModel, PinholeCamera};
 use nalgebra::Vector3;
 
 let camera = PinholeCamera::new(500.0, 500.0, 320.0, 240.0);
@@ -307,7 +307,7 @@ match camera.project(&point_3d) {
 ### F-Theta Projection (Automotive / Robotics)
 
 ```rust
-use apex_camera_models::FThetaCamera;
+use apex_sensor_models::camera::FThetaCamera;
 use nalgebra::Vector3;
 
 // Parameters: [cx, cy, k1, k2, k3, k4] — k1 acts as focal length (pixels/radian)
@@ -330,7 +330,7 @@ println!("Unprojected ray: ({:.3}, {:.3}, {:.3})", ray.x, ray.y, ray.z);
 ### Parameter Validation
 
 ```rust
-use apex_camera_models::{PinholeParams, ParamError};
+use apex_sensor_models::camera::{PinholeParams, ParamError};
 
 // Creating pinhole parameters with validation
 match PinholeParams::new(500.0, 500.0, 320.0, 240.0) {
@@ -345,7 +345,7 @@ match PinholeParams::new(500.0, 500.0, 320.0, 240.0) {
 ### Computing Jacobians
 
 ```rust
-use apex_camera_models::{CameraModel, RadTanCamera};
+use apex_sensor_models::camera::{CameraModel, RadTanCamera};
 use apex_manifolds::se3::SE3;
 use nalgebra::Vector3;
 
@@ -368,7 +368,7 @@ let intrinsic_jac = camera.jacobian_intrinsics(&point_cam);
 ### Optimization Configuration
 
 ```rust
-use apex_camera_models::{
+use apex_sensor_models::camera::{
     BundleAdjustment,
     SelfCalibration,
     OnlyPose,
@@ -390,7 +390,7 @@ type VO = OnlyPose;         // OptimizeParams<true, false, false>
 For multi-camera systems where each camera may have different intrinsics:
 
 ```rust
-use apex_camera_models::{RadTanCamera, CameraModel, SelfCalibration};
+use apex_sensor_models::camera::{RadTanCamera, CameraModel, SelfCalibration};
 use apex_solver::core::problem::Problem;
 use apex_solver::factors::visual::ProjectionFactor;
 use apex_solver::{JacobianMode, ManifoldType};
@@ -450,7 +450,7 @@ fn bundle_adjustment_per_camera_intrinsics() {
 Different cameras in the same optimization:
 
 ```rust
-use apex_camera_models::{PinholeCamera, KannalaBrandtCamera};
+use apex_sensor_models::camera::{PinholeCamera, KannalaBrandtCamera};
 
 // Camera 0: Standard pinhole
 let cam0 = PinholeCamera::new(fx, fy, cx, cy);

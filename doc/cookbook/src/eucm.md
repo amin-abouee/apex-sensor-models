@@ -103,12 +103,12 @@ is required.
 ## Example
 
 ```rust
-use apex_camera_models::{EucmCamera, PinholeParams, DistortionModel};
+use apex_sensor_models::camera::{EucmCamera, PinholeParams, DistortionModel};
 
 let pinhole = PinholeParams::new(300.0, 300.0, 320.0, 240.0)?;
 let distortion = DistortionModel::EUCM { alpha: 0.6, beta: 1.0 };
 let camera = EucmCamera::new(pinhole, distortion)?;
-# Ok::<(), apex_camera_models::CameraModelError>(())
+# Ok::<(), apex_sensor_models::camera::CameraModelError>(())
 ```
 
 ## References

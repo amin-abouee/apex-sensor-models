@@ -3,7 +3,7 @@ title = "Apex Camera Models Cookbook"
 authors = ["Amin Abouee"]
 language = "en"
 src = "src"
-description = "Mathematical reference for the camera projection models in apex-camera-models."
+description = "Mathematical reference for the camera projection models in apex-sensor-models."
 
 [build]
 build-dir = "book"

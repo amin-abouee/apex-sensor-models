@@ -5,8 +5,8 @@
 //! Suitable for narrow FOV lenses and as a baseline for calibration.
 //! See the [cookbook](../doc/cookbook/src/pinhole.html) for the formulation.
 
-use crate::error::ErrorLogging;
-use crate::{
+use crate::camera::error::ErrorLogging;
+use crate::camera::{
     CameraModel, DistortionModel, ParamError, ParamResult, PinholeParams, ProjectionError,
     ProjectionResult, UnprojectionResult, check_param_count,
 };
@@ -41,12 +41,12 @@ impl PinholeCamera {
     /// # Example
     ///
     /// ```
-    /// use apex_camera_models::{PinholeCamera, PinholeParams, DistortionModel};
+    /// use apex_sensor_models::camera::{PinholeCamera, PinholeParams, DistortionModel};
     ///
     /// let pinhole = PinholeParams::new(500.0, 500.0, 320.0, 240.0)?;
     /// let distortion = DistortionModel::None;
     /// let camera = PinholeCamera::new(pinhole, distortion)?;
-    /// # Ok::<(), apex_camera_models::CameraModelError>(())
+    /// # Ok::<(), apex_sensor_models::camera::CameraModelError>(())
     /// ```
     pub fn new(pinhole: PinholeParams, distortion: DistortionModel) -> ParamResult<Self> {
         let camera = Self {
@@ -60,7 +60,7 @@ impl PinholeCamera {
     /// True if `z` is far enough from the optical centre for a numerically
     /// stable projection.
     fn check_projection_condition(&self, z: f64) -> bool {
-        z >= crate::GEOMETRIC_PRECISION
+        z >= crate::camera::GEOMETRIC_PRECISION
     }
 }
 
@@ -152,7 +152,7 @@ impl CameraModel for PinholeCamera {
         if !self.check_projection_condition(p_cam.z) {
             return Err(ProjectionError::PointBehindCamera {
                 z: p_cam.z,
-                min_z: crate::GEOMETRIC_PRECISION,
+                min_z: crate::camera::GEOMETRIC_PRECISION,
             });
         }
         let inv_z = 1.0 / p_cam.z;
@@ -357,7 +357,7 @@ mod tests {
 
         let jac_analytical = camera.jacobian_point(&p_cam);
 
-        let eps = crate::NUMERICAL_DERIVATIVE_EPS;
+        let eps = crate::camera::NUMERICAL_DERIVATIVE_EPS;
         for i in 0..3 {
             let mut p_plus = p_cam;
             let mut p_minus = p_cam;
@@ -378,7 +378,7 @@ mod tests {
                 );
                 let rel_error = (analytical - numerical).abs() / (1.0 + numerical.abs());
                 assert!(
-                    rel_error < crate::JACOBIAN_TEST_TOLERANCE,
+                    rel_error < crate::camera::JACOBIAN_TEST_TOLERANCE,
                     "Jacobian mismatch at ({}, {}): analytical={}, numerical={}, rel_error={}",
                     r,
                     i,
@@ -401,7 +401,7 @@ mod tests {
 
         let jac_analytical = camera.jacobian_intrinsics(&p_cam);
 
-        let eps = crate::NUMERICAL_DERIVATIVE_EPS;
+        let eps = crate::camera::NUMERICAL_DERIVATIVE_EPS;
         let params: DVector<f64> = (&camera).into();
 
         for i in 0..4 {
@@ -427,7 +427,7 @@ mod tests {
                 );
                 let rel_error = (analytical - numerical).abs() / (1.0 + numerical.abs());
                 assert!(
-                    rel_error < crate::JACOBIAN_TEST_TOLERANCE,
+                    rel_error < crate::camera::JACOBIAN_TEST_TOLERANCE,
                     "Intrinsics Jacobian mismatch at ({}, {}): analytical={}, numerical={}, rel_error={}",
                     r,
                     i,
@@ -477,7 +477,7 @@ mod tests {
     fn test_project_at_min_depth_boundary() -> TestResult {
         let pinhole = PinholeParams::new(500.0, 500.0, 320.0, 240.0)?;
         let camera = PinholeCamera::new(pinhole, DistortionModel::None)?;
-        let p_min = Vector3::new(0.0, 0.0, crate::MIN_DEPTH);
+        let p_min = Vector3::new(0.0, 0.0, crate::camera::MIN_DEPTH);
         if let Ok(uv) = camera.project(&p_min) {
             assert!(uv.x.is_finite() && uv.y.is_finite());
         }

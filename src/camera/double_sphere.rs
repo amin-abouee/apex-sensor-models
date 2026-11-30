@@ -5,8 +5,8 @@
 //! [double-sphere cookbook chapter](../doc/cookbook/src/double-sphere.html) for the full
 //! projection, unprojection, and Jacobian derivations.
 
-use crate::error::ErrorLogging;
-use crate::{
+use crate::camera::error::ErrorLogging;
+use crate::camera::{
     CameraModel, DistortionModel, EstimationError, EstimationResult, ParamError, ParamResult,
     PinholeParams, ProjectionError, ProjectionResult, UnprojectionError, UnprojectionResult,
     check_param_count,
@@ -35,13 +35,13 @@ impl DoubleSphereCamera {
     /// # Example
     ///
     /// ```
-    /// use apex_camera_models::{CameraModel, DistortionModel, DoubleSphereCamera, PinholeParams};
+    /// use apex_sensor_models::camera::{CameraModel, DistortionModel, DoubleSphereCamera, PinholeParams};
     ///
     /// let pinhole = PinholeParams::new(300.0, 300.0, 320.0, 240.0)?;
     /// let distortion = DistortionModel::DoubleSphere { xi: -0.2, alpha: 0.6 };
     /// let camera = DoubleSphereCamera::new(pinhole, distortion)?;
     /// assert_eq!(camera.get_model_name(), "double_sphere");
-    /// # Ok::<(), apex_camera_models::CameraModelError>(())
+    /// # Ok::<(), apex_sensor_models::camera::CameraModelError>(())
     /// ```
     pub fn new(pinhole: PinholeParams, distortion: DistortionModel) -> ParamResult<Self> {
         let model = Self {
@@ -270,10 +270,10 @@ impl CameraModel for DoubleSphereCamera {
         let d2 = (r2 + xi_d1_z * xi_d1_z).sqrt();
         let denom = alpha * d2 + (1.0 - alpha) * xi_d1_z;
 
-        if denom < crate::GEOMETRIC_PRECISION {
+        if denom < crate::camera::GEOMETRIC_PRECISION {
             return Err(ProjectionError::DenominatorTooSmall {
                 denom,
-                threshold: crate::GEOMETRIC_PRECISION,
+                threshold: crate::camera::GEOMETRIC_PRECISION,
             });
         }
 
@@ -298,7 +298,7 @@ impl CameraModel for DoubleSphereCamera {
 
         // ∂‖p‖/∂p is undefined at the origin; fall back to the z-forward
         // direction there rather than propagate a NaN into the Jacobian.
-        let grad = if d1 > crate::GEOMETRIC_PRECISION {
+        let grad = if d1 > crate::camera::GEOMETRIC_PRECISION {
             Vector3::new(
                 -w2 * p_cam.x / d1,
                 -w2 * p_cam.y / d1,
@@ -335,7 +335,7 @@ impl CameraModel for DoubleSphereCamera {
         let num_term = mz * xi + (mz2 + (1.0 - xi * xi) * r2).sqrt();
         let denom_term = mz2 + r2;
 
-        if denom_term < crate::GEOMETRIC_PRECISION {
+        if denom_term < crate::camera::GEOMETRIC_PRECISION {
             return Err(UnprojectionError::PointOutsideImage { x: u, y: v });
         }
 
@@ -520,8 +520,8 @@ mod tests {
         let p_cam = Vector3::new(0.0, 0.0, 1.0);
         let uv = camera.project(&p_cam)?;
 
-        assert!((uv.x - 320.0).abs() < crate::PROJECTION_TEST_TOLERANCE);
-        assert!((uv.y - 240.0).abs() < crate::PROJECTION_TEST_TOLERANCE);
+        assert!((uv.x - 320.0).abs() < crate::camera::PROJECTION_TEST_TOLERANCE);
+        assert!((uv.y - 240.0).abs() < crate::camera::PROJECTION_TEST_TOLERANCE);
 
         Ok(())
     }
@@ -537,7 +537,7 @@ mod tests {
         let p_cam = Vector3::new(0.1, 0.2, 1.0);
 
         let jac_analytical = camera.jacobian_point(&p_cam);
-        let eps = crate::NUMERICAL_DERIVATIVE_EPS;
+        let eps = crate::camera::NUMERICAL_DERIVATIVE_EPS;
 
         for i in 0..3 {
             let mut p_plus = p_cam;
@@ -556,7 +556,7 @@ mod tests {
                 );
                 let diff = (jac_analytical[(r, i)] - num_jac[r]).abs();
                 assert!(
-                    diff < crate::JACOBIAN_TEST_TOLERANCE,
+                    diff < crate::camera::JACOBIAN_TEST_TOLERANCE,
                     "Mismatch at ({}, {})",
                     r,
                     i
@@ -578,7 +578,7 @@ mod tests {
 
         let jac_analytical = camera.jacobian_intrinsics(&p_cam);
         let params: DVector<f64> = (&camera).into();
-        let eps = crate::NUMERICAL_DERIVATIVE_EPS;
+        let eps = crate::camera::NUMERICAL_DERIVATIVE_EPS;
 
         for i in 0..6 {
             let mut params_plus = params.clone();
@@ -600,7 +600,7 @@ mod tests {
                 );
                 let diff = (jac_analytical[(r, i)] - num_jac[r]).abs();
                 assert!(
-                    diff < crate::JACOBIAN_TEST_TOLERANCE,
+                    diff < crate::camera::JACOBIAN_TEST_TOLERANCE,
                     "Mismatch at ({}, {})",
                     r,
                     i
@@ -711,7 +711,7 @@ mod tests {
             alpha: 0.6,
         };
         let camera = DoubleSphereCamera::new(pinhole, distortion)?;
-        let p_min = Vector3::new(0.0, 0.0, crate::MIN_DEPTH);
+        let p_min = Vector3::new(0.0, 0.0, crate::camera::MIN_DEPTH);
         if let Ok(uv) = camera.project(&p_min) {
             assert!(uv.x.is_finite() && uv.y.is_finite());
         }

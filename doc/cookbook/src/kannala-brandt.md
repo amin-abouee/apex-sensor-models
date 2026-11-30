@@ -125,14 +125,14 @@ are required.
 ## Example
 
 ```rust
-use apex_camera_models::{KannalaBrandtCamera, PinholeParams, DistortionModel};
+use apex_sensor_models::camera::{KannalaBrandtCamera, PinholeParams, DistortionModel};
 
 let pinhole = PinholeParams::new(300.0, 300.0, 320.0, 240.0)?;
 let distortion = DistortionModel::KannalaBrandt {
     k1: -0.02, k2: 0.0, k3: 0.0, k4: 0.0,
 };
 let camera = KannalaBrandtCamera::new(pinhole, distortion)?;
-# Ok::<(), apex_camera_models::CameraModelError>(())
+# Ok::<(), apex_sensor_models::camera::CameraModelError>(())
 ```
 
 ## References

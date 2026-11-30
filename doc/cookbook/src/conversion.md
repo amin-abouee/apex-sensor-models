@@ -20,7 +20,7 @@ $k_i = 0$.
 ## Fitted
 
 ```rust
-use apex_camera_models::{convert_camera, ConversionOptions};
+use apex_sensor_models::camera::{convert_camera, ConversionOptions};
 
 let (target, report) = convert_camera(&source, &initial, 640, 480, &ConversionOptions::default())?;
 println!("rms {:.3} px, max {:.3} px over {} rays", report.rms_px, report.max_px, report.samples);

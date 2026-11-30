@@ -5,8 +5,8 @@
 //! [kannala-brandt cookbook chapter](../doc/cookbook/src/kannala-brandt.html) for the full
 //! projection, unprojection, and Jacobian derivations.
 
-use crate::error::ErrorLogging;
-use crate::{
+use crate::camera::error::ErrorLogging;
+use crate::camera::{
     CameraModel, DistortionModel, EstimationError, EstimationResult, ParamError, ParamResult,
     PinholeParams, ProjectionError, ProjectionResult, UnprojectionError, UnprojectionResult,
     check_param_count,
@@ -33,13 +33,13 @@ impl KannalaBrandtCamera {
     /// # Example
     ///
     /// ```
-    /// use apex_camera_models::{CameraModel, DistortionModel, KannalaBrandtCamera, PinholeParams};
+    /// use apex_sensor_models::camera::{CameraModel, DistortionModel, KannalaBrandtCamera, PinholeParams};
     ///
     /// let pinhole = PinholeParams::new(300.0, 300.0, 320.0, 240.0)?;
     /// let distortion = DistortionModel::KannalaBrandt { k1: 0.1, k2: 0.01, k3: 0.001, k4: 0.0001 };
     /// let camera = KannalaBrandtCamera::new(pinhole, distortion)?;
     /// assert_eq!(camera.get_model_name(), "kannala_brandt");
-    /// # Ok::<(), apex_camera_models::CameraModelError>(())
+    /// # Ok::<(), apex_sensor_models::camera::CameraModelError>(())
     /// ```
     pub fn new(pinhole: PinholeParams, distortion: DistortionModel) -> ParamResult<Self> {
         let model = Self {
@@ -59,9 +59,9 @@ impl KannalaBrandtCamera {
         }
     }
 
-    /// Returns `true` if the point's z-coordinate is at or above [`crate::GEOMETRIC_PRECISION`].
+    /// Returns `true` if the point's z-coordinate is at or above [`crate::camera::GEOMETRIC_PRECISION`].
     fn check_projection_condition(&self, z: f64) -> bool {
-        z >= crate::GEOMETRIC_PRECISION
+        z >= crate::camera::GEOMETRIC_PRECISION
     }
 
     /// Initializes `[k1, k2, k3, k4]` via linear least-squares given 3D–2D correspondences.
@@ -295,7 +295,7 @@ impl CameraModel for KannalaBrandtCamera {
         if !self.check_projection_condition(z) {
             return Err(ProjectionError::PointBehindCamera {
                 z,
-                min_z: crate::GEOMETRIC_PRECISION,
+                min_z: crate::camera::GEOMETRIC_PRECISION,
             });
         }
 
@@ -313,7 +313,7 @@ impl CameraModel for KannalaBrandtCamera {
 
         let theta_d = theta + k1 * theta3 + k2 * theta5 + k3 * theta7 + k4 * theta9;
 
-        if r < crate::GEOMETRIC_PRECISION {
+        if r < crate::camera::GEOMETRIC_PRECISION {
             let inv_z = 1.0 / z;
             return Ok(Vector2::new(
                 self.pinhole.fx * x * inv_z + self.pinhole.cx,
@@ -356,13 +356,13 @@ impl CameraModel for KannalaBrandtCamera {
             });
         }
 
-        if ru < crate::GEOMETRIC_PRECISION {
+        if ru < crate::camera::GEOMETRIC_PRECISION {
             return Ok(Vector3::new(0.0, 0.0, 1.0));
         }
 
         let mut theta = ru;
         const MAX_ITER: usize = 10;
-        const CONVERGENCE_THRESHOLD: f64 = crate::CONVERGENCE_THRESHOLD;
+        const CONVERGENCE_THRESHOLD: f64 = crate::camera::CONVERGENCE_THRESHOLD;
 
         for _ in 0..MAX_ITER {
             let theta2 = theta * theta;
@@ -404,7 +404,7 @@ impl CameraModel for KannalaBrandtCamera {
                 + k3 * theta2 * theta2 * theta2
                 + k4 * theta2 * theta2 * theta2 * theta2)
             - ru;
-        if residual_f.abs() > crate::CONVERGENCE_THRESHOLD {
+        if residual_f.abs() > crate::camera::CONVERGENCE_THRESHOLD {
             return Err(UnprojectionError::NotConverged {
                 iterations: MAX_ITER,
                 residual: residual_f.abs(),
@@ -453,7 +453,7 @@ impl CameraModel for KannalaBrandtCamera {
             + 7.0 * k3 * theta2 * theta2 * theta2
             + 9.0 * k4 * theta2 * theta2 * theta2 * theta2;
 
-        if r < crate::GEOMETRIC_PRECISION {
+        if r < crate::camera::GEOMETRIC_PRECISION {
             // Near optical axis, use simplified Jacobian
             return SMatrix::<f64, 2, 3>::new(
                 self.pinhole.fx * dtheta_d_dtheta / z,
@@ -517,7 +517,7 @@ impl CameraModel for KannalaBrandtCamera {
 
         let theta_d = theta + k1 * theta3 + k2 * theta5 + k3 * theta7 + k4 * theta9;
 
-        if r < crate::GEOMETRIC_PRECISION {
+        if r < crate::camera::GEOMETRIC_PRECISION {
             return SMatrix::<f64, 2, 8>::zeros();
         }
 
@@ -653,7 +653,7 @@ mod tests {
         let p_cam = Vector3::new(0.1, 0.2, 1.0);
 
         let jac_analytical = camera.jacobian_point(&p_cam);
-        let eps = crate::NUMERICAL_DERIVATIVE_EPS;
+        let eps = crate::camera::NUMERICAL_DERIVATIVE_EPS;
 
         for i in 0..3 {
             let mut p_plus = p_cam;
@@ -672,7 +672,7 @@ mod tests {
                 );
                 let diff = (jac_analytical[(r, i)] - num_jac[r]).abs();
                 assert!(
-                    diff < crate::JACOBIAN_TEST_TOLERANCE,
+                    diff < crate::camera::JACOBIAN_TEST_TOLERANCE,
                     "Mismatch at ({}, {})",
                     r,
                     i
@@ -696,7 +696,7 @@ mod tests {
 
         let jac_analytical = camera.jacobian_intrinsics(&p_cam);
         let params: DVector<f64> = (&camera).into();
-        let eps = crate::NUMERICAL_DERIVATIVE_EPS;
+        let eps = crate::camera::NUMERICAL_DERIVATIVE_EPS;
 
         for i in 0..8 {
             let mut params_plus = params.clone();
@@ -718,7 +718,7 @@ mod tests {
                 );
                 let diff = (jac_analytical[(r, i)] - num_jac[r]).abs();
                 assert!(
-                    diff < crate::JACOBIAN_TEST_TOLERANCE,
+                    diff < crate::camera::JACOBIAN_TEST_TOLERANCE,
                     "Mismatch at ({}, {})",
                     r,
                     i
@@ -893,7 +893,7 @@ mod tests {
             k4: 0.0,
         };
         let camera = KannalaBrandtCamera::new(pinhole, distortion)?;
-        let p_min = Vector3::new(0.0, 0.0, crate::MIN_DEPTH);
+        let p_min = Vector3::new(0.0, 0.0, crate::camera::MIN_DEPTH);
         if let Ok(uv) = camera.project(&p_min) {
             assert!(uv.x.is_finite() && uv.y.is_finite());
         }

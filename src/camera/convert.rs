@@ -3,9 +3,9 @@
 //! Two kinds of conversion exist:
 //!
 //! * **Exact embeddings**, as `From` impls on the types themselves: a
-//!   [`KannalaBrandtCamera`](crate::KannalaBrandtCamera) is a
-//!   [`Fisheye62Camera`](crate::Fisheye62Camera) and a
-//!   [`Fisheye624Camera`](crate::Fisheye624Camera) with some terms zero, and a `Fisheye62` is a
+//!   [`KannalaBrandtCamera`](crate::camera::KannalaBrandtCamera) is a
+//!   [`Fisheye62Camera`](crate::camera::Fisheye62Camera) and a
+//!   [`Fisheye624Camera`](crate::camera::Fisheye624Camera) with some terms zero, and a `Fisheye62` is a
 //!   `Fisheye624` without thin-prism terms. Nothing is fitted and nothing is
 //!   lost; the reverse needs the dropped terms to be zero (`TryFrom`).
 //! * **Fitting**, [`convert_camera`], between any two models: the source's
@@ -21,8 +21,8 @@
 //! has the `From<&Self> for DVector<f64>` and `TryFrom<&[f64]>` parameter
 //! conversions: all of them.
 
-use crate::error::ErrorLogging;
-use crate::{CameraModel, ConversionError, ConversionResult, ParamError};
+use crate::camera::error::ErrorLogging;
+use crate::camera::{CameraModel, ConversionError, ConversionResult, ParamError};
 use nalgebra::{DMatrix, DVector, Vector2, Vector3};
 
 /// Controls for [`convert_camera`].
@@ -151,7 +151,7 @@ fn residuals<D: CameraModel>(camera: &D, samples: &[Sample]) -> Result<DVector<f
 /// # Example
 ///
 /// ```
-/// use apex_camera_models::{
+/// use apex_sensor_models::camera::{
 ///     convert_camera, CameraModel, ConversionOptions, DistortionModel, Fisheye624Camera,
 ///     KannalaBrandtCamera, PinholeParams,
 /// };
@@ -168,7 +168,7 @@ fn residuals<D: CameraModel>(camera: &D, samples: &[Sample]) -> Result<DVector<f
 /// let (fitted, report) = convert_camera(&kb, &guess, 640, 480, &ConversionOptions::default())?;
 /// assert!(report.rms_px < 1e-6);
 /// assert_eq!(fitted.get_model_name(), "fisheye624");
-/// # Ok::<(), apex_camera_models::CameraModelError>(())
+/// # Ok::<(), apex_sensor_models::camera::CameraModelError>(())
 /// ```
 pub fn convert_camera<S, D>(
     source: &S,
@@ -288,7 +288,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{
+    use crate::camera::{
         DistortionModel, DoubleSphereCamera, EucmCamera, Fisheye62Camera, Fisheye624Camera,
         KannalaBrandtCamera, PinholeParams, RadTanCamera, UcmCamera,
     };
@@ -297,7 +297,7 @@ mod tests {
 
     /// LaMAria `R_06_medium` `cam0`.
     fn lamaria() -> Result<Fisheye624Camera, ParamError> {
-        crate::fisheye624::try_from_params(&[
+        crate::camera::fisheye624::try_from_params(&[
             241.604_892_556_728_4,
             241.604_892_556_728_4,
             322.895_555_771_704,
@@ -518,9 +518,9 @@ mod tests {
         assert_eq!(error, ConversionError::InvalidInitial(expected));
         let source_error = std::error::Error::source(&error).ok_or("expected a source")?;
         assert_eq!(source_error.to_string(), expected.to_string());
-        let root = crate::CameraModelError::from(error);
+        let root = crate::camera::CameraModelError::from(error);
         assert_eq!(
-            crate::error::ErrorChainExt::chain_compact(&root),
+            crate::camera::error::ErrorChainExt::chain_compact(&root),
             "the initial camera is not valid → \
              parameter alpha must be in range [0, 1], got 1.5"
         );

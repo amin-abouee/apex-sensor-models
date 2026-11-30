@@ -5,8 +5,8 @@
 //! [fov cookbook chapter](../doc/cookbook/src/fov.html) for the full projection,
 //! unprojection, and Jacobian derivations.
 
-use crate::error::ErrorLogging;
-use crate::{
+use crate::camera::error::ErrorLogging;
+use crate::camera::{
     CameraModel, DistortionModel, EstimationError, EstimationResult, ParamError, ParamResult,
     PinholeParams, ProjectionError, ProjectionResult, UnprojectionResult, check_param_count,
 };
@@ -32,13 +32,13 @@ impl FovCamera {
     /// # Example
     ///
     /// ```
-    /// use apex_camera_models::{CameraModel, DistortionModel, FovCamera, PinholeParams};
+    /// use apex_sensor_models::camera::{CameraModel, DistortionModel, FovCamera, PinholeParams};
     ///
     /// let pinhole = PinholeParams::new(300.0, 300.0, 320.0, 240.0)?;
     /// let distortion = DistortionModel::FOV { w: 1.5 };
     /// let camera = FovCamera::new(pinhole, distortion)?;
     /// assert_eq!(camera.get_model_name(), "fov");
-    /// # Ok::<(), apex_camera_models::CameraModelError>(())
+    /// # Ok::<(), apex_sensor_models::camera::CameraModelError>(())
     /// ```
     pub fn new(pinhole: PinholeParams, distortion: DistortionModel) -> ParamResult<Self> {
         let camera = Self {
@@ -231,7 +231,7 @@ impl CameraModel for FovCamera {
         let y = p_cam[1];
         let z = p_cam[2];
 
-        if z < crate::GEOMETRIC_PRECISION {
+        if z < crate::camera::GEOMETRIC_PRECISION {
             return Err(ProjectionError::OutOfDomain { model: "fov", z });
         }
 
@@ -240,7 +240,7 @@ impl CameraModel for FovCamera {
         let tan_w_2 = (w / 2.0).tan();
         let mul2tanwby2 = tan_w_2 * 2.0;
 
-        let rd = if r > crate::GEOMETRIC_PRECISION {
+        let rd = if r > crate::camera::GEOMETRIC_PRECISION {
             let atan_wrd = (mul2tanwby2 * r / z).atan();
             atan_wrd / (r * w)
         } else {
@@ -267,7 +267,7 @@ impl CameraModel for FovCamera {
     /// deficit yet — see the trait's Status note.)
     fn projection_deficit(&self, p_cam: &Vector3<f64>) -> (f64, Vector3<f64>) {
         (
-            crate::GEOMETRIC_PRECISION - p_cam.z,
+            crate::camera::GEOMETRIC_PRECISION - p_cam.z,
             Vector3::new(0.0, 0.0, -1.0),
         )
     }
@@ -288,7 +288,7 @@ impl CameraModel for FovCamera {
         let r2 = mx * mx + my * my;
         let rd = r2.sqrt();
 
-        if rd < crate::GEOMETRIC_PRECISION {
+        if rd < crate::camera::GEOMETRIC_PRECISION {
             return Ok(Vector3::new(0.0, 0.0, 1.0));
         }
 
@@ -314,7 +314,7 @@ impl CameraModel for FovCamera {
         let tan_w_2 = (w / 2.0).tan();
         let mul2tanwby2 = tan_w_2 * 2.0;
 
-        if r < crate::GEOMETRIC_PRECISION {
+        if r < crate::camera::GEOMETRIC_PRECISION {
             let rd = mul2tanwby2 / w;
             return SMatrix::<f64, 2, 3>::new(
                 self.pinhole.fx * rd,
@@ -369,7 +369,7 @@ impl CameraModel for FovCamera {
         let tan_w_2 = (w / 2.0).tan();
         let mul2tanwby2 = tan_w_2 * 2.0;
 
-        let rd = if r > crate::GEOMETRIC_PRECISION {
+        let rd = if r > crate::camera::GEOMETRIC_PRECISION {
             let atan_wrd = (mul2tanwby2 * r / z).atan();
             atan_wrd / (r * w)
         } else {
@@ -383,7 +383,7 @@ impl CameraModel for FovCamera {
         // ∂v/∂fx = 0, ∂v/∂fy = my, ∂v/∂cx = 0, ∂v/∂cy = 1
 
         // For w derivative: ∂rd/∂w
-        let drd_dw = if r > crate::GEOMETRIC_PRECISION {
+        let drd_dw = if r > crate::camera::GEOMETRIC_PRECISION {
             let tan_w_2 = (w / 2.0).tan();
             let alpha = 2.0 * tan_w_2 * r / z;
             let atan_alpha = alpha.atan();
@@ -490,7 +490,7 @@ mod tests {
         let p_cam = Vector3::new(0.1, 0.2, 1.0);
 
         let jac_analytical = camera.jacobian_point(&p_cam);
-        let eps = crate::NUMERICAL_DERIVATIVE_EPS;
+        let eps = crate::camera::NUMERICAL_DERIVATIVE_EPS;
 
         for i in 0..3 {
             let mut p_plus = p_cam;
@@ -509,7 +509,7 @@ mod tests {
                 );
                 let diff = (jac_analytical[(r, i)] - num_jac[r]).abs();
                 assert!(
-                    diff < crate::JACOBIAN_TEST_TOLERANCE,
+                    diff < crate::camera::JACOBIAN_TEST_TOLERANCE,
                     "Mismatch at ({}, {})",
                     r,
                     i
@@ -529,7 +529,7 @@ mod tests {
 
         let jac_analytical = camera.jacobian_intrinsics(&p_cam);
         let params: DVector<f64> = (&camera).into();
-        let eps = crate::NUMERICAL_DERIVATIVE_EPS;
+        let eps = crate::camera::NUMERICAL_DERIVATIVE_EPS;
 
         for i in 0..5 {
             let mut params_plus = params.clone();
@@ -679,7 +679,7 @@ mod tests {
         let pinhole = PinholeParams::new(300.0, 300.0, 320.0, 240.0)?;
         let distortion = DistortionModel::FOV { w: 1.5 };
         let camera = FovCamera::new(pinhole, distortion)?;
-        let p_min = Vector3::new(0.0, 0.0, crate::MIN_DEPTH);
+        let p_min = Vector3::new(0.0, 0.0, crate::camera::MIN_DEPTH);
         if let Ok(uv) = camera.project(&p_min) {
             assert!(uv.x.is_finite() && uv.y.is_finite());
         }
@@ -763,10 +763,10 @@ mod tests {
         let camera = FovCamera::new(pinhole, DistortionModel::FOV { w: 1.5 })?;
 
         // Invalid yet slightly in front of z = 0: deficit must stay positive.
-        let z = 0.5 * crate::GEOMETRIC_PRECISION;
+        let z = 0.5 * crate::camera::GEOMETRIC_PRECISION;
         let (deficit, grad) = camera.projection_deficit(&Vector3::new(0.1, 0.2, z));
         assert!(
-            (deficit - (crate::GEOMETRIC_PRECISION - z)).abs() < 1e-18,
+            (deficit - (crate::camera::GEOMETRIC_PRECISION - z)).abs() < 1e-18,
             "deficit must be measured from the domain plane"
         );
         assert!(deficit > 0.0);

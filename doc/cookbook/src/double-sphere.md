@@ -112,12 +112,12 @@ is required.
 ## Example
 
 ```rust
-use apex_camera_models::{DoubleSphereCamera, PinholeParams, DistortionModel};
+use apex_sensor_models::camera::{DoubleSphereCamera, PinholeParams, DistortionModel};
 
 let pinhole = PinholeParams::new(300.0, 300.0, 320.0, 240.0)?;
 let distortion = DistortionModel::DoubleSphere { xi: -0.2, alpha: 0.6 };
 let camera = DoubleSphereCamera::new(pinhole, distortion)?;
-# Ok::<(), apex_camera_models::CameraModelError>(())
+# Ok::<(), apex_sensor_models::camera::CameraModelError>(())
 ```
 
 ## References

@@ -6,8 +6,8 @@
 //! See the [f-theta cookbook chapter](../doc/cookbook/src/f-theta.html) for the full
 //! projection, unprojection, and Jacobian derivations.
 
-use crate::error::ErrorLogging;
-use crate::{
+use crate::camera::error::ErrorLogging;
+use crate::camera::{
     CONVERGENCE_THRESHOLD, CameraModel, DistortionModel, EstimationError, EstimationResult,
     GEOMETRIC_PRECISION, MIN_DEPTH, ParamError, ParamResult, PinholeParams, ProjectionError,
     ProjectionResult, UnprojectionError, UnprojectionResult, check_param_count,
@@ -56,12 +56,12 @@ impl FThetaCamera {
     /// # Example
     ///
     /// ```
-    /// use apex_camera_models::{CameraModel, DistortionModel, FThetaCamera};
+    /// use apex_sensor_models::camera::{CameraModel, DistortionModel, FThetaCamera};
     ///
     /// let distortion = DistortionModel::FTheta { k1: 500.0, k2: 0.0, k3: 0.0, k4: 0.0 };
     /// let camera = FThetaCamera::new(320.0, 240.0, distortion)?;
     /// assert_eq!(camera.get_model_name(), "ftheta");
-    /// # Ok::<(), apex_camera_models::CameraModelError>(())
+    /// # Ok::<(), apex_sensor_models::camera::CameraModelError>(())
     /// ```
     pub fn new(cx: f64, cy: f64, distortion: DistortionModel) -> ParamResult<Self> {
         let cam = Self { cx, cy, distortion };
@@ -409,7 +409,7 @@ impl TryFrom<&[f64]> for FThetaCamera {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{JACOBIAN_TEST_TOLERANCE, NUMERICAL_DERIVATIVE_EPS, PROJECTION_TEST_TOLERANCE};
+    use crate::camera::{JACOBIAN_TEST_TOLERANCE, NUMERICAL_DERIVATIVE_EPS, PROJECTION_TEST_TOLERANCE};
     use nalgebra::{Matrix2xX, Matrix3xX};
 
     type TestResult = Result<(), Box<dyn std::error::Error>>;

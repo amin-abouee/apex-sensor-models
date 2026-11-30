@@ -90,11 +90,11 @@ camera is fully specified.
 ## Example
 
 ```rust
-use apex_camera_models::{PinholeCamera, PinholeParams, DistortionModel};
+use apex_sensor_models::camera::{PinholeCamera, PinholeParams, DistortionModel};
 
 let pinhole = PinholeParams::new(500.0, 500.0, 320.0, 240.0)?;
 let camera = PinholeCamera::new(pinhole, DistortionModel::None)?;
-# Ok::<(), apex_camera_models::CameraModelError>(())
+# Ok::<(), apex_sensor_models::camera::CameraModelError>(())
 ```
 
 ## References

@@ -118,7 +118,7 @@ Columns follow the parameter order. With $\mathbf{d} = \boldsymbol{\xi} + \mathb
 ## Example
 
 ```rust
-use apex_camera_models::{CameraModel, Fisheye624Camera};
+use apex_sensor_models::camera::{CameraModel, Fisheye624Camera};
 use nalgebra::Vector3;
 
 // LaMAria's 16-entry layout: fx fy cx cy k0..k5 p0 p1 s0..s3.

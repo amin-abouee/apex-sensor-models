@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: If you use apex-sensor-models in your research, please cite it as below.
+title: apex-sensor-models
+type: software
+authors:
+  - family-names: Abouee
+    given-names: Amin
+repository-code: https://github.com/amin-abouee/apex-sensor-models
+url: https://github.com/amin-abouee/apex-sensor-models
+license: Apache-2.0
+abstract: >-
+  A Rust library of sensor models for robotics and SLAM: camera projection models with analytic
+  Jacobians, IMU preintegration and calibration, and LiDAR point-cloud math.
+keywords:
+  - SLAM
+  - camera models
+  - IMU preintegration
+  - LiDAR

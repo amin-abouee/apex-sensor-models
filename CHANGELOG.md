@@ -5,18 +5,44 @@ All notable changes to `apex-sensor-models` (formerly `apex-camera-models`) are 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+Versions `0.1.0` to `0.4.0` and `apex-camera-models 0.5.0` were released under the previous crate name
+`apex-camera-models`.
+
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-01
+
+First release as `apex-sensor-models`, the continuation of `apex-camera-models` (whose last release was
+0.5.0, kept below as `apex-camera-models 0.5.0`). It contains everything in that release plus the new
+`imu` and `lidar` modules.
+
+### Breaking
+- The crate is renamed `apex-camera-models` → `apex-sensor-models`, and the camera models moved into the
+  `camera` module. Migrate with `use apex_camera_models::X` → `use apex_sensor_models::camera::X`
+  (and `apex_camera_models::` paths in code likewise). The API of the camera models themselves is unchanged.
+
 ### Added
-- `imu` module: IMU preintegration types, bias and calibration helpers, and factory-calibration
-  rectification (`ImuRectification::parse` behind the `json` feature).
-- `lidar` module: point `Moments`, plane fitting (`fit_plane`, `fit_plane_pca`, `fit_plane_irls`), edge features,
-  per-point noise, voxel maps and closed-form registration.
+- `imu` module: `ImuParameters`, `ImuMeasurement`, `ImuSensorReadings` and the 9-D `SpeedAndBias`;
+  `ImuPreintegration`, a midpoint integration in the body frame at `t0` with the four-component covariance
+  of OKVIS2-X, `SE_2(3)` and `SGal(3)` increments (`delta_se23`, `delta_sgal3`), first-order Jacobians with
+  respect to the gyroscope and accelerometer biases and the 26-DoF hardware calibration
+  (`ImuCalibrationRef`), and validating `try_new*` constructors (`PreintegrationError`).
+- `imu::ImuRectification` and `ImuChannelRectifier`: rectification of raw samples with the Aria factory
+  calibration, `raw = M·true + b`; `ImuRectification::parse` reads `calib_json` behind the new `json` feature
+  (`serde`, `serde_json`).
+- `lidar` module: per-point range/bearing covariance (`point_covariance`), mergeable and transformable
+  point `Moments`, plane fitting with propagated uncertainty (`fit_plane`, `fit_plane_pca`,
+  `fit_plane_irls`, `fit_enclosing_rectangle_2d`), foreground edge extraction (`extract_lidar_edges`), sparse
+  voxel maps (`VoxelHash`, `VoxelMap`, `VoxelPlaneMap`, `WindowVoxelMap`, `downsample_points`) and closed-form
+  registration (`align_kabsch`, `nearest_neighbors`).
+- Cookbook chapters for the IMU and LiDAR modules; every Rust example in the README is compiled and run as
+  a doctest.
 
 ### Changed
-- The camera models moved here from `apex-camera-models`.
+- Zero-copy slice APIs, fewer allocations in the voxel, plane and preintegration paths, and hardened
+  handling of degenerate and non-finite input across the camera, IMU and LiDAR code, with regression tests.
 
-## [0.5.0] - 2026-11-04
+## [apex-camera-models 0.5.0] - 2026-11-04
 
 ### Changed
 - **Hierarchical errors**: `CameraModelError` is now a root over `ParamError`, `ProjectionError`,

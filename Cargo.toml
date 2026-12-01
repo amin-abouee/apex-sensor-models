@@ -5,7 +5,6 @@ authors = ["Amin Abouee <amin.abouee@gmail.com>"]
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/amin-abouee/apex-sensor-models"
-homepage = "https://github.com/amin-abouee/apex-sensor-models"
 rust-version = "1.95"
 documentation = "https://docs.rs/apex-sensor-models"
 description = "Sensor models for robotics and SLAM: camera projection models, IMU preintegration, LiDAR point-cloud math"

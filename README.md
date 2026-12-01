@@ -1,14 +1,26 @@
 <table>
   <tr>
     <td align="left" width="150">
-      <img src="https://raw.githubusercontent.com/amin-abouee/apex-solver/main/crates/apex-sensor-models/assets/apex_camera_models.png" alt="apex-sensor-models logo" width="130" />
+      <img src="assets/apex_sensor_models.png" alt="apex-sensor-models logo" width="130" />
     </td>
     <td align="left" valign="middle">
       <h1>apex-sensor-models</h1>
-      <b>Comprehensive camera projection models for bundle adjustment, SLAM, and Structure-from-Motion.</b>
+      <b>Sensor models for robotics and SLAM: camera projection models, IMU preintegration and LiDAR point-cloud math.</b>
     </td>
   </tr>
 </table>
+
+## Modules
+
+| Module | What it holds |
+|---|---|
+| `camera` | 12 camera projection models with analytic point, pose and intrinsic Jacobians; `convert_camera` between models |
+| `imu` | `ImuParameters`, midpoint `ImuPreintegration` with covariance and first-order bias and calibration Jacobians, `ImuRectification` for Aria factory calibration (needs the `json` feature) |
+| `lidar` | `point_covariance`, `Moments`, plane fitting with uncertainty (`fit_plane`, `fit_plane_pca`, `fit_plane_irls`), edge features, voxel maps (`VoxelHash`, `VoxelMap`) and `align_kabsch` |
+
+The crate has no dependency on an optimizer. The factors that turn these models into residuals live in
+[apex-solver](https://github.com/amin-abouee/apex-solver). It continues the earlier `apex-camera-models`
+crate (the camera models are now the `camera` module); its history is part of this repository.
 
 ## What's new in 0.5.0 — hierarchical errors, Aria fisheye models, conversion
 
@@ -54,7 +66,7 @@ and validation rules. The per-model source files link back to the relevant chapt
 
 ## Overview
 
-This library provides a comprehensive collection of camera projection models commonly used in computer vision applications including bundle adjustment, SLAM, visual odometry, and Structure-from-Motion (SfM). Each camera model implements analytic Jacobians for efficient nonlinear optimization.
+The `camera` module provides a comprehensive collection of camera projection models commonly used in computer vision applications including bundle adjustment, SLAM, visual odometry, and Structure-from-Motion (SfM). Each camera model implements analytic Jacobians for efficient nonlinear optimization.
 
 Camera models are essential for:
 - **Bundle Adjustment**: Jointly optimizing camera poses, 3D structure, and camera parameters
@@ -246,7 +258,7 @@ family, which uses the Bundler convention (`-Z` forward).
   - Pose Jacobian: ∂(u,v)/∂(pose) for SE(3) optimization
   - Intrinsic Jacobian: ∂(u,v)/∂(camera_params)
   
-- **Const Generic Optimization**: Compile-time configuration
+- **Const Generic Optimization** (in [apex-solver](https://github.com/amin-abouee/apex-solver)'s `ProjectionFactor`): compile-time configuration
   - `BundleAdjustment`: Optimize pose + landmarks (fixed intrinsics)
   - `SelfCalibration`: Optimize pose + landmarks + intrinsics
   - `OnlyPose`: Visual odometry (fixed landmarks and intrinsics)
@@ -285,6 +297,8 @@ blocks with it on every linearization.
 ```toml
 [dependencies]
 apex-sensor-models = "0.5.0"
+# with Aria factory IMU calibration parsing:
+# apex-sensor-models = { version = "0.5.0", features = ["json"] }
 ```
 
 ## Usage
@@ -471,6 +485,7 @@ problem.add_residual_block(&[...], Box::new(factor1), None);
 
 - `nalgebra`: Linear algebra primitives
 - `apex-manifolds`: SE(3) pose representation and Lie group operations
+- `rayon`, `thiserror`, `tracing`; `serde` and `serde_json` only with the `json` feature
 
 ## References
 

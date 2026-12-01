@@ -1,9 +1,9 @@
 [book]
-title = "Apex Camera Models Cookbook"
+title = "Apex Sensor Models Cookbook"
 authors = ["Amin Abouee"]
 language = "en"
 src = "src"
-description = "Mathematical reference for the camera projection models in apex-sensor-models."
+description = "Mathematical reference for the camera, IMU and LiDAR models in apex-sensor-models."
 
 [build]
 build-dir = "book"

@@ -1,8 +1,23 @@
 # Introduction
 
-This book is the mathematical reference for every camera projection model shipped
-in the `apex-camera-models` crate. The crate source code stays focused on the
+This book is the mathematical reference for the sensor models shipped in the
+`apex-sensor-models` crate. The crate source code stays focused on the
 implementation; the equations, derivations, and references live here.
+
+The crate has three modules, and the book follows them:
+
+| Module | What it holds | Where |
+|---|---|---|
+| `camera` | 12 camera projection models with analytic point, pose and intrinsic Jacobians, plus conversion between models | [Camera Models](./pinhole.md), [Conversion](./conversion.md) |
+| `imu` | IMU parameters, midpoint preintegration with covariance and first-order bias and calibration Jacobians, factory-calibration rectification | [IMU](./imu.md) |
+| `lidar` | per-point noise, point moments, plane fitting with uncertainty, edge features, voxel maps, closed-form registration | [LiDAR](./lidar.md) |
+
+The crate has no dependency on an optimizer: it carries sensor parameters,
+measurement types and sensor-side math. The factors that turn these into
+residuals live in [apex-solver](https://github.com/amin-abouee/apex-solver).
+
+The sections up to [Pose Jacobians](#pose-jacobians-se3) describe the camera
+models; the IMU and LiDAR chapters state their own frames and notation.
 
 ## Coordinate Frame
 
@@ -42,7 +57,7 @@ lengths $f_x, f_y$ are in pixels.
 
 ## Pose Jacobians (SE(3))
 
-The crate exposes a pose Jacobian through [`CameraModel::jacobian_pose`](https://docs.rs/apex-camera-models).
+The crate exposes a pose Jacobian through [`CameraModel::jacobian_pose`](https://docs.rs/apex-sensor-models).
 The pose is treated as a **world-to-camera** transform $T_{wc}$ so that
 $p_{\mathrm{cam}} = R \cdot p_{\mathrm{world}} + t$, with $R \in \mathrm{SO}(3)$
 and $t \in \mathbb{R}^3$.

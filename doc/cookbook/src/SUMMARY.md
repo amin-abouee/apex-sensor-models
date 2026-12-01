@@ -20,6 +20,14 @@
 
 - [Conversion](./conversion.md)
 
+# IMU
+
+- [Preintegration and Rectification](./imu.md)
+
+# LiDAR
+
+- [Point-Cloud Math](./lidar.md)
+
 # Appendix
 
 - [References](./references.md)

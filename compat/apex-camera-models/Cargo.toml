@@ -1,0 +1,40 @@
+[package]
+name = "apex-camera-models"
+version = "0.5.1"
+authors = ["Amin Abouee <amin.abouee@gmail.com>"]
+edition = "2024"
+license = "Apache-2.0"
+repository = "https://github.com/amin-abouee/apex-sensor-models"
+rust-version = "1.95"
+documentation = "https://docs.rs/apex-camera-models"
+description = "Deprecated: renamed to apex-sensor-models. This release re-exports its camera module so existing code keeps compiling."
+readme = "README.md"
+keywords = ["camera-model", "computer-vision", "projection", "calibration", "deprecated"]
+categories = ["computer-vision", "algorithms", "mathematics"]
+exclude = ["tests/"]
+
+# Not part of the apex-sensor-models package or workspace: a standalone compatibility crate.
+[workspace]
+
+[badges]
+maintenance = { status = "deprecated" }
+
+[dependencies]
+apex-sensor-models = "0.6.0"
+
+[features]
+# Forwarded for completeness; the old crate had no features.
+json = ["apex-sensor-models/json"]
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+dbg_macro = "deny"
+
+[dev-dependencies]
+nalgebra = "0.35"

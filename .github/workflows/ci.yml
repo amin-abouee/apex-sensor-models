@@ -60,6 +60,10 @@ jobs:
           cargo check --no-default-features
           cargo check --features json
 
+      - name: Check the apex-camera-models compatibility crate
+        run: |
+          cargo test --release --manifest-path compat/apex-camera-models/Cargo.toml
+
   msrv:
     name: MSRV 1.95
     runs-on: ubuntu-22.04

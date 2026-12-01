@@ -14,7 +14,7 @@ categories = ["computer-vision", "algorithms", "mathematics"]
 
 exclude = [
     "tests/", "benches/", "assets/", "doc/",
-    ".github/", ".cargo/", "scripts/",
+    ".github/", ".cargo/", "scripts/", "compat/",
     "deny.toml", "clippy.toml", "release-plz.toml",
     "CODE_OF_CONDUCT.md", "CONTRIBUTING.md", "SECURITY.md", "CITATION.cff",
 ]

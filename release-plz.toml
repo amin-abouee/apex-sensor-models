@@ -1,0 +1,18 @@
+# release-plz configuration: automated version bumps, changelog entries,
+# and crates.io publishing from conventional commits.
+# Docs: https://release-plz.ieni.dev/docs/config
+
+[workspace]
+release_always = false
+git_release_enable = true
+git_release_type = "prod"
+git_release_draft = false
+publish = true
+semver_check = true
+
+[changelog]
+protect_breaking_commits = true
+
+[[package]]
+name = "apex-sensor-models"
+changelog_path = "CHANGELOG.md"

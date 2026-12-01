@@ -1,0 +1,6 @@
+# cargo-audit configuration.
+# Warnings (unmaintained/unsound/yanked crates) are informational and do not fail the job.
+# Add an ignore only with a written justification and a re-evaluation condition.
+
+[advisories]
+ignore = []

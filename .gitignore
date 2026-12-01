@@ -1,0 +1,20 @@
+/target
+debug
+**/*.rs.bk
+*.pdb
+**/.DS_Store
+
+# Cargo.lock is tracked on purpose: it pins dependency resolution and gives CI a cache key.
+
+# Generated docs
+book/
+
+# Local sibling-checkout patches (see CONTRIBUTING.md); never committed.
+.cargo/config.toml
+
+# Local agent files (kept on disk, never versioned)
+CLAUDE.md
+AGENTS.md
+GEMINI.md
+.claude/
+.opencode/

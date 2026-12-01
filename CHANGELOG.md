@@ -5,16 +5,15 @@ All notable changes to `apex-sensor-models` (formerly `apex-camera-models`) are 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-Versions `0.1.0` to `0.4.0` and `apex-camera-models 0.5.0` were released under the previous crate name
-`apex-camera-models`.
+Versions `0.1.0` to `0.5.0` were released under the previous crate name `apex-camera-models`; the
+`0.6.0` release continues that version line under the new name `apex-sensor-models`.
 
 ## [Unreleased]
 
-## [0.5.0] - 2026-12-01
+## [0.6.0] - 2026-12-01
 
-First release as `apex-sensor-models`, the continuation of `apex-camera-models` (whose last release was
-0.5.0, kept below as `apex-camera-models 0.5.0`). It contains everything in that release plus the new
-`imu` and `lidar` modules.
+First release as `apex-sensor-models`, the continuation of `apex-camera-models` (last release 0.5.0). It
+contains everything in that release plus the new `imu` and `lidar` modules.
 
 ### Breaking
 - The crate is renamed `apex-camera-models` → `apex-sensor-models`, and the camera models moved into the
@@ -42,7 +41,7 @@ First release as `apex-sensor-models`, the continuation of `apex-camera-models` 
 - Zero-copy slice APIs, fewer allocations in the voxel, plane and preintegration paths, and hardened
   handling of degenerate and non-finite input across the camera, IMU and LiDAR code, with regression tests.
 
-## [apex-camera-models 0.5.0] - 2026-11-04
+## [0.5.0] - 2026-11-04 (`apex-camera-models`)
 
 ### Changed
 - **Hierarchical errors**: `CameraModelError` is now a root over `ParamError`, `ProjectionError`,

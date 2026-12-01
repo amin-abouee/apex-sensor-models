@@ -22,7 +22,21 @@ The crate has no dependency on an optimizer. The factors that turn these models 
 [apex-solver](https://github.com/amin-abouee/apex-solver). It continues the earlier `apex-camera-models`
 crate (the camera models are now the `camera` module); its history is part of this repository.
 
+## What's new in 0.6.0 — IMU and LiDAR models, renamed from apex-camera-models
+
+- **New crate name.** `apex-camera-models` is now `apex-sensor-models`, continuing its version line
+  (0.5.0 → 0.6.0). The camera models moved into the `camera` module and are otherwise unchanged.
+- **`imu` module.** Midpoint `ImuPreintegration` with the four-component OKVIS2-X covariance, `SE_2(3)` and
+  `SGal(3)` increments, first-order Jacobians with respect to the biases and the 26-DoF hardware calibration,
+  and Aria factory-calibration rectification (`ImuRectification`, behind the new `json` feature).
+- **`lidar` module.** Per-point noise, mergeable `Moments`, plane fits with propagated uncertainty, edge
+  features, voxel maps (`VoxelHash`, `VoxelMap`) and closed-form registration (`align_kabsch`).
+- **Breaking:** the crate and import path changed. Migrate with `use apex_camera_models::X` →
+  `use apex_sensor_models::camera::X`. See the [changelog](CHANGELOG.md).
+
 ## What's new in 0.5.0 — hierarchical errors, Aria fisheye models, conversion
+
+*(Released as `apex-camera-models`.)*
 
 - **`Fisheye62Camera` and `Fisheye624Camera`** — Project Aria's fisheye models (12 and 16
   parameters, the latter being LaMAria's `RAD_TAN_THIN_PRISM_FISHEYE`), with analytic
@@ -299,9 +313,9 @@ blocks with it on every linearization.
 
 ```toml
 [dependencies]
-apex-sensor-models = "0.5.0"
+apex-sensor-models = "0.6.0"
 # with Aria factory IMU calibration parsing:
-# apex-sensor-models = { version = "0.5.0", features = ["json"] }
+# apex-sensor-models = { version = "0.6.0", features = ["json"] }
 ```
 
 ## Usage

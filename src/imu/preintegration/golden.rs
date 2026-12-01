@@ -22,12 +22,15 @@ const T1: f64 = 0.2871;
 const SAMPLES: usize = 61;
 const STEP: f64 = 0.005;
 /// Relative to the largest magnitude of the compared block.
-///
-/// The golden values were recorded on one platform. The information square roots come from an
-/// eigendecomposition of an ill-conditioned covariance (entries around 1e4 to 1e5), so x86-64 Linux
-/// and aarch64 macOS differ in the tenth significant digit (6e-11 observed). 1e-9 stays far below
-/// any real change to the integration while tolerating that platform noise.
-const REL_TOL: f64 = 1e-9;
+const REL_TOL: f64 = 1e-12;
+
+/// The information square roots are the symmetric inverse square root of an ill-conditioned
+/// covariance (entries around 1e4 to 1e5), computed through an eigendecomposition that amplifies
+/// last-bit differences by the condition number. The golden values were recorded on aarch64 macOS;
+/// on x86-64 Linux they differ at about 1e-8 of the block scale. Every other quantity still matches
+/// at `REL_TOL`. 1e-6 is orders of magnitude below what a real change to the integration or the
+/// covariance propagation would cause.
+const SQRT_INFO_REL_TOL: f64 = 1e-6;
 
 fn params() -> ImuParameters {
     ImuParameters {
@@ -87,6 +90,16 @@ fn calibration() -> ImuCalibrationRef {
 
 /// Compare column-major values entry by entry against the golden ones.
 fn check<'a>(label: &str, actual: impl IntoIterator<Item = &'a f64>, expected: &[f64]) {
+    check_with(label, actual, expected, REL_TOL);
+}
+
+/// [`check`] with an explicit tolerance, relative to the largest magnitude of the block.
+fn check_with<'a>(
+    label: &str,
+    actual: impl IntoIterator<Item = &'a f64>,
+    expected: &[f64],
+    rel_tol: f64,
+) {
     let actual: Vec<f64> = actual.into_iter().copied().collect();
     assert_eq!(actual.len(), expected.len(), "{label}: length");
     let scale = expected
@@ -95,8 +108,8 @@ fn check<'a>(label: &str, actual: impl IntoIterator<Item = &'a f64>, expected: &
         .max(f64::MIN_POSITIVE);
     for (k, (a, e)) in actual.iter().zip(expected).enumerate() {
         assert!(
-            (a - e).abs() <= REL_TOL * scale,
-            "{label}[{k}]: {a:e} against golden {e:e} (scale {scale:e})"
+            (a - e).abs() <= rel_tol * scale,
+            "{label}[{k}]: {a:e} against golden {e:e} (scale {scale:e}, tolerance {rel_tol:e})"
         );
     }
 }
@@ -159,15 +172,17 @@ fn check_common(prefix: &str, p: &ImuPreintegration, golden: &CommonGolden) {
         p.p_delta().iter(),
         golden.p_delta,
     );
-    check(
+    check_with(
         &format!("{prefix} sqrt_info"),
         p.square_root_information().iter(),
         golden.sqrt_info,
+        SQRT_INFO_REL_TOL,
     );
-    check(
+    check_with(
         &format!("{prefix} kinematic_sqrt_info"),
         p.kinematic_square_root_information().iter(),
         golden.kinematic_sqrt_info,
+        SQRT_INFO_REL_TOL,
     );
 }
 

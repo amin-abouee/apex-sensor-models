@@ -22,7 +22,12 @@ const T1: f64 = 0.2871;
 const SAMPLES: usize = 61;
 const STEP: f64 = 0.005;
 /// Relative to the largest magnitude of the compared block.
-const REL_TOL: f64 = 1e-12;
+///
+/// The golden values were recorded on one platform. The information square roots come from an
+/// eigendecomposition of an ill-conditioned covariance (entries around 1e4 to 1e5), so x86-64 Linux
+/// and aarch64 macOS differ in the tenth significant digit (6e-11 observed). 1e-9 stays far below
+/// any real change to the integration while tolerating that platform noise.
+const REL_TOL: f64 = 1e-9;
 
 fn params() -> ImuParameters {
     ImuParameters {

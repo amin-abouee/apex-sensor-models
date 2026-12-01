@@ -6,3 +6,8 @@
 pub mod camera;
 pub mod imu;
 pub mod lidar;
+
+/// Compiles and runs every Rust example in the README as a doctest.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;

@@ -165,12 +165,7 @@ A camera can be moved to another model two ways. Some conversions are exact `Fro
 `convert_camera` fits the target's parameters to the source's rays and reports the
 reprojection error in pixels:
 
-```rust,ignore
-use apex_sensor_models::camera::{convert_camera, ConversionOptions};
-
-let (target, report) = convert_camera(&source, &initial, 640, 480, &ConversionOptions::default())?;
-println!("rms {:.3} px", report.rms_px);
-```
+A complete, tested example is under [Usage](#camera-converting-between-models).
 
 See the cookbook chapter *Conversion*.
 
@@ -253,6 +248,14 @@ family, which uses the Bundler convention (`-Z` forward).
 
 ## Features
 
+- **Three sensor families in one crate**: `camera` (12 projection models), `imu` (preintegration and
+  factory-calibration rectification) and `lidar` (point noise, moments, planes, edges, voxel maps,
+  registration), all independent of any optimizer.
+- **IMU preintegration**: midpoint integration in the body frame at `t0`, the four-component covariance
+  of OKVIS2-X, first-order Jacobians with respect to the biases and the 26-DoF hardware calibration,
+  and `SE_2(3)` / `SGal(3)` increments.
+- **LiDAR math with uncertainty**: per-point range/bearing covariance, mergeable and transformable
+  point `Moments`, plane fits whose covariance is propagated from the points, deterministic voxel maps.
 - **Analytic Jacobians**: All models provide exact derivatives for:
   - Point Jacobian: ∂(u,v)/∂(x,y,z)
   - Pose Jacobian: ∂(u,v)/∂(pose) for SE(3) optimization
@@ -303,183 +306,197 @@ apex-sensor-models = "0.5.0"
 
 ## Usage
 
-### Basic Projection
+Every Rust block in this README is compiled and run as a doctest (`cargo test --doc`).
+
+### Camera: project and unproject
 
 ```rust
-use apex_sensor_models::camera::{CameraModel, PinholeCamera};
+use apex_sensor_models::camera::{CameraModel, DistortionModel, PinholeCamera, PinholeParams};
 use nalgebra::Vector3;
 
-let camera = PinholeCamera::new(500.0, 500.0, 320.0, 240.0);
+let pinhole = PinholeParams::new(500.0, 500.0, 320.0, 240.0)?;
+let camera = PinholeCamera::new(pinhole, DistortionModel::None)?;
 
-let point_3d = Vector3::new(1.0, 0.5, 2.0); // Point in camera frame
-match camera.project(&point_3d) {
-    Ok(pixel) => println!("Projected to pixel: ({}, {})", pixel.x, pixel.y),
-    Err(e) => println!("Projection failed: {}", e), // Shows actual values in error
-}
+let point_cam = Vector3::new(1.0, 0.5, 2.0); // a point in the camera frame (+Z forward)
+let pixel = camera.project(&point_cam)?;
+assert!((pixel.x - 570.0).abs() < 1e-9 && (pixel.y - 365.0).abs() < 1e-9);
+
+// A point behind the camera is an error that names the offending values.
+assert!(camera.project(&Vector3::new(0.0, 0.0, -1.0)).is_err());
+
+// Unprojection returns a normalized ray through the pixel.
+let ray = camera.unproject(&pixel)?;
+assert!((ray - point_cam.normalize()).norm() < 1e-9);
+# Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
-### F-Theta Projection (Automotive / Robotics)
+### Camera: wide-angle models
 
 ```rust
-use apex_sensor_models::camera::FThetaCamera;
-use nalgebra::Vector3;
+use apex_sensor_models::camera::{CameraModel, FThetaCamera};
+use nalgebra::{Vector2, Vector3};
 
-// Parameters: [cx, cy, k1, k2, k3, k4] — k1 acts as focal length (pixels/radian)
+// Parameters: [cx, cy, k1, k2, k3, k4]; k1 acts as the focal length (pixels/radian).
 let camera = FThetaCamera::from([640.0, 400.0, 800.0, -0.5, 0.1, -0.01]);
 
-// Can project points at extreme off-axis angles (e.g., >90°)
-let point_3d = Vector3::new(2.0, 0.0, 1.0); // ~63° off optical axis
-match camera.project(&point_3d) {
-    Ok(pixel) => println!("F-Theta projected to: ({:.1}, {:.1})", pixel.x, pixel.y),
-    Err(e) => println!("Projection failed: {}", e),
-}
+// Points far off the optical axis still project.
+let pixel = camera.project(&Vector3::new(2.0, 0.0, 1.0))?; // about 63 degrees off axis
+assert!(pixel.x > 640.0);
 
-// Unproject a pixel back to a 3D ray (Newton-Raphson iteration)
-let pixel = nalgebra::Vector2::new(640.0, 400.0); // principal point
-let ray = camera.unproject(&pixel).unwrap();
-println!("Unprojected ray: ({:.3}, {:.3}, {:.3})", ray.x, ray.y, ray.z);
-// → (0.000, 0.000, 1.000)
+// The principal point unprojects to the optical axis (Newton-Raphson inverse).
+let ray = camera.unproject(&Vector2::new(640.0, 400.0))?;
+assert!((ray - Vector3::new(0.0, 0.0, 1.0)).norm() < 1e-9);
+# Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
-### Parameter Validation
+### Camera: validation
 
 ```rust
-use apex_sensor_models::camera::{PinholeParams, ParamError};
+use apex_sensor_models::camera::{ParamError, PinholeParams};
 
-// Creating pinhole parameters with validation
-match PinholeParams::new(500.0, 500.0, 320.0, 240.0) {
-    Ok(params) => println!("Valid parameters: fx={}, fy={}", params.fx, params.fy),
+match PinholeParams::new(-500.0, 500.0, 320.0, 240.0) {
     Err(ParamError::FocalLengthNotPositive { fx, fy }) => {
-        println!("Invalid focal lengths: fx={}, fy={}", fx, fy)
+        assert_eq!((fx, fy), (-500.0, 500.0)); // the error carries the actual values
     }
-    Err(e) => println!("Validation error: {}", e),
+    other => panic!("expected a focal length error, got {other:?}"),
 }
 ```
 
-### Computing Jacobians
+### Camera: analytic Jacobians
 
 ```rust
-use apex_sensor_models::camera::{CameraModel, RadTanCamera};
 use apex_manifolds::se3::SE3;
+use apex_sensor_models::camera::{CameraModel, DistortionModel, PinholeParams, RadTanCamera};
 use nalgebra::Vector3;
 
 let camera = RadTanCamera::new(
-    500.0, 500.0, 320.0, 240.0,
-    -0.2, 0.1, 0.0, 0.0, 0.0
-);
+    PinholeParams::new(500.0, 500.0, 320.0, 240.0)?,
+    DistortionModel::BrownConrady { k1: -0.2, k2: 0.1, p1: 0.0, p2: 0.0, k3: 0.0 },
+)?;
 
-let point_world = Vector3::new(1.0, 2.0, 5.0);
-let pose = SE3::identity();
+// d(pixel)/d(point), and the pose Jacobian as a pair (J_uv_pcam, J_pcam_pose);
+// multiply them for the 2x6 d(pixel)/d(pose). The pose is world-to-camera, right perturbation.
+let (j_uv_pcam, j_pcam_pose) = camera.jacobian_pose(&Vector3::new(1.0, 2.0, 5.0), &SE3::identity());
+let j_pose = j_uv_pcam * j_pcam_pose;
+assert_eq!(j_pose.shape(), (2, 6));
 
-// Get Jacobian w.r.t. camera pose
-let (proj_jac, pose_jac) = camera.jacobian_pose(&point_world, &pose);
-
-// Get Jacobian w.r.t. intrinsics
-let point_cam = Vector3::new(1.0, 0.5, 2.0);
-let intrinsic_jac = camera.jacobian_intrinsics(&point_cam);
+// d(pixel)/d(intrinsics), for self-calibration.
+let _j_intrinsics = camera.jacobian_intrinsics(&Vector3::new(1.0, 0.5, 2.0));
+# Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
-### Optimization Configuration
+### Camera: converting between models
 
 ```rust
 use apex_sensor_models::camera::{
-    BundleAdjustment,
-    SelfCalibration,
-    OnlyPose,
-    OptimizeParams,
+    convert_camera, CameraModel, ConversionOptions, DistortionModel, Fisheye624Camera,
+    KannalaBrandtCamera, PinholeParams,
 };
 
-// Bundle adjustment: optimize pose + landmarks (fixed intrinsics)
-type BA = BundleAdjustment; // OptimizeParams<true, true, false>
-
-// Self-calibration: optimize everything
-type SC = SelfCalibration;  // OptimizeParams<true, true, true>
-
-// Visual odometry: optimize pose only
-type VO = OnlyPose;         // OptimizeParams<true, false, false>
+// A Kannala-Brandt camera, written as the Fisheye624 it is exactly.
+let kb = KannalaBrandtCamera::new(
+    PinholeParams::new(280.0, 280.0, 320.0, 240.0)?,
+    DistortionModel::KannalaBrandt { k1: 0.02, k2: -0.01, k3: 0.003, k4: -0.0004 },
+)?;
+let guess = Fisheye624Camera::new(
+    kb.get_pinhole_params(),
+    DistortionModel::Fisheye624 { k: [0.0; 6], p: [0.0; 2], s: [0.0; 4] },
+)?;
+let (fitted, report) = convert_camera(&kb, &guess, 640, 480, &ConversionOptions::default())?;
+assert!(report.rms_px < 1e-6); // the report says how good the fit is, in pixels
+assert_eq!(fitted.get_model_name(), "fisheye624");
+# Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
-### Advanced: Per-Camera Intrinsic Optimization
-
-For multi-camera systems where each camera may have different intrinsics:
+### IMU: preintegration between two keyframes
 
 ```rust
-use apex_sensor_models::camera::{RadTanCamera, CameraModel, SelfCalibration};
-use apex_solver::core::problem::Problem;
-use apex_solver::factors::visual::ProjectionFactor;
-use apex_solver::{JacobianMode, ManifoldType};
-use nalgebra::DVector;
+use apex_sensor_models::imu::{
+    ImuMeasurement, ImuParameters, ImuPreintegration, ImuSensorReadings, SpeedAndBias,
+};
+use nalgebra::Vector3;
 
-fn bundle_adjustment_per_camera_intrinsics() {
-    let mut problem = Problem::new(JacobianMode::Sparse);
+// A stationary IMU at 200 Hz for 0.2 s: no rotation, specific force of 9.81 m/s^2 along +Z.
+let reading = ImuSensorReadings {
+    gyroscopes: Vector3::zeros(),
+    accelerometers: Vector3::new(0.0, 0.0, 9.81),
+};
+let samples: Vec<ImuMeasurement> =
+    (0..=40).map(|k| ImuMeasurement::new(0.005 * k as f64, reading)).collect();
 
-    // Add camera poses, landmarks, and per-camera intrinsics -- returns VarKey handles
-    let mut pose_keys = Vec::new();
-    let mut landmark_keys = Vec::new();
-    let mut intrinsics_keys = Vec::new();
+// Velocity (3), gyroscope bias (3) and accelerometer bias (3) at the linearization point.
+let state = SpeedAndBias::zeros();
+let preint = ImuPreintegration::try_new(samples, ImuParameters::default(), 0.0, 0.2, &state)?;
 
-    for camera in &cameras {
-        let pose = problem.add_variable(ManifoldType::SE3, camera.initial_pose.clone());
-        let intr = problem.add_variable(
-            ManifoldType::RN,
-            DVector::from_vec(vec![
-                camera.fx, camera.fy, camera.cx, camera.cy,
-                camera.k1, camera.k2, camera.p1, camera.p2, camera.k3,
-            ]),
-        );
-        pose_keys.push(pose);
-        intrinsics_keys.push(intr);
-    }
+assert!((preint.delta_t() - 0.2).abs() < 1e-12);
+let _delta = preint.delta_se23(); // the SE_2(3) increment the solver's IMU factors consume
+let _cov = preint.p_delta(); // its covariance
+let _dv_dba = preint.dv_db_a(); // first-order correction for an accelerometer bias change
 
-    for landmark in &landmarks {
-        let pt = problem.add_variable(ManifoldType::RN, landmark.position.clone());
-        landmark_keys.push(pt);
-    }
-
-    // Add projection factors linking pose + landmark + camera intrinsics via VarKey
-    for observation in &observations {
-        let camera = RadTanCamera::from_params(&intrinsics[observation.camera_id]);
-        let factor: ProjectionFactor<RadTanCamera, SelfCalibration> =
-            ProjectionFactor::new(measurements, camera);
-
-        problem.add_residual_block(
-            &[
-                pose_keys[observation.camera_id],
-                landmark_keys[observation.point_id],
-                intrinsics_keys[observation.camera_id],
-            ],
-            Box::new(factor),
-            Some(Box::new(HuberLoss::new(1.0))),
-        );
-    }
-
-    // Solve with Levenberg-Marquardt
-    let mut solver = LevenbergMarquardt::for_bundle_adjustment();
-    let result = solver.optimize(&mut problem).unwrap();
-}
+// A backwards interval is rejected instead of silently integrating nothing.
+assert!(
+    ImuPreintegration::try_new(Vec::<ImuMeasurement>::new(), ImuParameters::default(), 0.2, 0.0, &state)
+        .is_err()
+);
+# Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
-### Advanced: Switching Camera Models
+Aria factory calibration is rectified with `ImuRectification::parse` (the `json` feature) and
+`ImuChannelRectifier`; see the cookbook chapter *IMU*.
 
-Different cameras in the same optimization:
+### LiDAR: plane fitting with uncertainty
 
 ```rust
-use apex_sensor_models::camera::{PinholeCamera, KannalaBrandtCamera};
+use apex_sensor_models::lidar::{fit_plane, point_covariance};
+use nalgebra::Vector3;
 
-// Camera 0: Standard pinhole
-let cam0 = PinholeCamera::new(fx, fy, cx, cy);
-let factor0: ProjectionFactor<PinholeCamera, BundleAdjustment> = 
-    ProjectionFactor::new(measurements0, cam0);
+// A 5 x 5 patch of the plane z = 2, seen from the sensor at the origin.
+let points: Vec<Vector3<f64>> = (0..5)
+    .flat_map(|i| (0..5).map(move |j| Vector3::new(1.0 + 0.25 * i as f64, 1.0 + 0.25 * j as f64, 2.0)))
+    .collect();
 
-// Camera 1: Fisheye with Kannala-Brandt
-let cam1 = KannalaBrandtCamera::new(fx, fy, cx, cy, k1, k2, k3, k4);
-let factor1: ProjectionFactor<KannalaBrandtCamera, BundleAdjustment> = 
-    ProjectionFactor::new(measurements1, cam1);
+// Range noise acts along each ray and bearing noise across it, so far points are less certain.
+let covariances: Vec<_> = points
+    .iter()
+    .map(|p| point_covariance(p, 0.02, 0.002).ok_or("point at the sensor origin"))
+    .collect::<Result<_, _>>()?;
 
-// Both can be added to the same problem
-problem.add_residual_block(&[...], Box::new(factor0), None);
-problem.add_residual_block(&[...], Box::new(factor1), None);
+let plane = fit_plane(&points, &covariances)?;
+assert!(plane.normal.z.abs() > 0.999); // normal along z (sign is arbitrary)
+assert_eq!(plane.count, 25);
+let _covariance_of_normal_and_centroid = plane.covariance; // 6 x 6
+# Ok::<(), Box<dyn std::error::Error>>(())
 ```
+
+### LiDAR: closed-form alignment
+
+```rust
+use apex_sensor_models::lidar::align_kabsch;
+use nalgebra::{Rotation3, Vector3};
+
+let src = vec![
+    Vector3::new(1.0, 0.0, 0.0),
+    Vector3::new(0.0, 2.0, 0.0),
+    Vector3::new(0.0, 0.0, 3.0),
+    Vector3::new(1.0, 1.0, 1.0),
+];
+let rotation = Rotation3::from_axis_angle(&Vector3::z_axis(), 0.3);
+let translation = Vector3::new(0.5, -0.2, 1.0);
+let dst: Vec<_> = src.iter().map(|p| rotation * p + translation).collect();
+
+let (r, t, scale) = align_kabsch(&src, &dst, false)?;
+assert!((r - rotation.matrix()).norm() < 1e-9);
+assert!((t - translation).norm() < 1e-9);
+assert!((scale - 1.0).abs() < 1e-12);
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+### Using these models in an optimizer
+
+This crate carries sensor parameters and sensor-side math only. The projection, IMU, LiDAR and
+other factors that turn them into residuals, including the bundle-adjustment type-state aliases
+(`BundleAdjustment`, `SelfCalibration`, `OnlyPose`, ...), live in
+[apex-solver](https://github.com/amin-abouee/apex-solver).
 
 ## Dependencies
 

@@ -10,7 +10,7 @@ Versions `0.1.0` to `0.5.0` were released under the previous crate name `apex-ca
 
 ## [Unreleased]
 
-## [0.6.0] - 2026-12-01
+## [0.6.0] - 2026-12-02
 
 First release as `apex-sensor-models`, the continuation of `apex-camera-models` (last release 0.5.0). It
 contains everything in that release plus the new `imu` and `lidar` modules.

@@ -1,6 +1,6 @@
 [package]
 name = "apex-sensor-models"
-version = "0.6.0"
+version = "0.7.0"
 authors = ["Amin Abouee <amin.abouee@gmail.com>"]
 edition = "2024"
 license = "Apache-2.0"
@@ -20,7 +20,7 @@ exclude = [
 ]
 
 [dependencies]
-apex-manifolds = "0.5.0"
+apex-manifolds = "0.6.0"
 nalgebra = "0.35"
 rayon = "1.12"
 thiserror = "2.0.21"

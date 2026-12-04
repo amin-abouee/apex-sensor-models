@@ -10,6 +10,17 @@ Versions `0.1.0` to `0.5.0` were released under the previous crate name `apex-ca
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-04
+
+### Changed
+- **Breaking (SemVer bump):** Updated `apex-manifolds` dependency from `0.5.0` to `0.6.0`
+  (manifold types appear in public `imu` and `lidar` APIs), aligning with `apex-solver 1.7.0`
+  and `apex-io 0.7.0`.
+
+### Documentation
+- Updated cookbook chapters for the 12 camera model parameters, crate error hierarchy, midpoint
+  `ImuPreintegration` math, and `Moments` / plane-fitting / registration algorithms.
+
 ## [0.6.0] - 2026-12-02
 
 First release as `apex-sensor-models`, the continuation of `apex-camera-models` (last release 0.5.0). It

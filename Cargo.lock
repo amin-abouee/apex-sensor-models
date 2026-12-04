@@ -4,9 +4,9 @@ version = 4
 
 [[package]]
 name = "apex-manifolds"
-version = "0.5.0"
+version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7b1ad3c29e1a671999ab2016f0e7b75368f4b3db52abd5adc8aba3b6d46198b1"
+checksum = "7c59f8f6a5e67ef827edc13015abb3e62bb8956050ee4235893157f288ad495e"
 dependencies = [
  "nalgebra",
  "rand",
@@ -16,7 +16,7 @@ dependencies = [
 
 [[package]]
 name = "apex-sensor-models"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "apex-manifolds",
  "nalgebra",

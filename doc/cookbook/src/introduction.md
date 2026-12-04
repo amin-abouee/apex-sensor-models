@@ -154,6 +154,11 @@ per-concern enum, so `?` lifts a leaf error to the root with no wrapper text and
 | `EstimationError` | `linear_estimation` | `PointCountMismatch`, `TooFewPoints`, `DegenerateFocalLength`, `SvdSolve`, `InvalidEstimate` |
 | `ConversionError` | `convert_camera` | `TooFewRays`, `InvalidInitial`, `InitialCannotProject` |
 
+The sibling `imu` and `lidar` modules follow the same typed-error pattern:
+
+- **`ImuError` / `ImuResult`** (`imu` module): wraps [`PreintegrationError`](https://docs.rs/apex-sensor-models) (`NonPositiveInterval`, `EmptyIntegration`), `InvalidParameter`, and `FactoryCalibration` (used by `ImuRectification::parse`).
+- **`LidarError` / `LidarResult`** and **`PlaneError` / `PlaneResult`** (`lidar` module): `LidarError` covers voxel-map and registration failures (`InvalidVoxelSize`, `TooFewPoints`, `SizeMismatch`, `Degenerate`, `SvdFailed`, `NonFinite`); `PlaneError` covers per-voxel plane fits (`TooFewPoints`, `CovarianceCountMismatch`, `NonFinite`, `Degenerate`) and is returned unlogged so callers can skip degenerate voxels.
+
 Each has a result alias (`ParamResult`, `ProjectionResult`, …). Constructors,
 `linear_estimation` and `convert_camera` log their error once, where it is found;
 `project` and `unproject` do **not** log, because the solver calls them per observation and a
@@ -183,12 +188,14 @@ benchmarks.
 | Pinhole | 4 | 0 | 4 |
 | RadTan | 4 | 5 | 9 |
 | Kannala-Brandt | 4 | 4 | 8 |
+| Fisheye62 (Project Aria) | 4 | 8 | 12 |
+| Fisheye624 (Project Aria) | 4 | 12 | 16 |
 | FOV | 4 | 1 | 5 |
 | UCM | 4 | 1 | 5 |
 | EUCM | 4 | 2 | 6 |
 | Double Sphere | 4 | 2 | 6 |
 | F-Theta | 2 (only $c_x, c_y$) | 4 | 6 |
-| BAL Pinhole (strict) | 1 ($f$ only) | 2 | 3 |
+| BAL Pinhole (`BALPinholeCamera`) | 1 ($f$ only) | 2 | 3 |
 
 ## Build the Book
 

@@ -22,6 +22,11 @@ The crate has no dependency on an optimizer. The factors that turn these models 
 [apex-solver](https://github.com/amin-abouee/apex-solver). It continues the earlier `apex-camera-models`
 crate (the camera models are now the `camera` module); its history is part of this repository.
 
+## What's new in 0.7.0 — dependency alignment with apex-manifolds 0.6.0
+
+- **Dependency & ecosystem alignment** — Bumps `apex-manifolds` from `0.5.0` to `0.6.0` for
+  compatibility with `apex-solver 1.7.0` and `apex-io 0.7.0`. See the [changelog](CHANGELOG.md).
+
 ## What's new in 0.6.0 — IMU and LiDAR models, renamed from apex-camera-models
 
 - **New crate name.** `apex-camera-models` is now `apex-sensor-models`, continuing its version line
@@ -313,9 +318,9 @@ blocks with it on every linearization.
 
 ```toml
 [dependencies]
-apex-sensor-models = "0.6.0"
+apex-sensor-models = "0.7.0"
 # with Aria factory IMU calibration parsing:
-# apex-sensor-models = { version = "0.6.0", features = ["json"] }
+# apex-sensor-models = { version = "0.7.0", features = ["json"] }
 ```
 
 ## Usage

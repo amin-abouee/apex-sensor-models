@@ -19,15 +19,26 @@ noise.
 
 ## Moments
 
-`Moments` is the one accumulator of the LiDAR math: $N$, $\sum p$ and $\sum p\,p^\top$. Moments merge,
-and they move with a rigid or affine transform without revisiting the points, so a re-optimized pose
-moves a frame's moments and a sweep never re-sums its points. They yield the mean, the scatter
+`Moments` is the one accumulator of the LiDAR math: $N$, $S_1 = \sum p$ (`sum`), and
+$S_2 = \sum p\,p^\top$ (`outer`). Moments merge by summing all three fields, and they move with a rigid
+pose (`transformed`) or general affine map $p \mapsto A p + b$ (`transformed_affine`) without revisiting the
+points:
+
+$$
+N' = N, \qquad
+S_1' = A S_1 + N b, \qquad
+S_2' = A S_2 A^\top + (A S_1) b^\top + b (A S_1)^\top + N b b^\top.
+$$
+
+Thus a re-optimized pose moves a frame's moments and a sweep never re-sums its points. They yield the mean,
+the scatter
 
 $$
 A = \frac{1}{N}\sum_i (p_i - q)(p_i - q)^\top, \qquad q = \frac{1}{N}\sum_i p_i
 $$
 
-its eigenvalues, and the best-fit plane.
+its eigenvalues, and the best-fit plane (`Moments::plane`, requiring $N \ge 3$ and eigenvalue gap
+$\lambda_1 - \lambda_0 \ge 10^{-14}$).
 
 ## Plane fitting with uncertainty
 
@@ -47,18 +58,24 @@ $$
 \Sigma_{(n,q)} = \sum_i J_i \Sigma_i J_i^\top, \qquad J_i = \begin{bmatrix}\partial n/\partial p_i \\ \partial q/\partial p_i\end{bmatrix} \in \mathbb{R}^{6\times 3}
 $$
 
-The functions are `fit_plane` (with per-point covariances), `fit_plane_pca` and `fit_plane_irls`
-(robust, iteratively reweighted). When the two smallest eigenvalues are closer than $10^{-12}$ the normal
-is undefined (a line or a blob, not a plane) and the fit returns an error rather than a normal.
-`fit_enclosing_rectangle_2d` searches a range of orientations for the minimum-area rectangle that
-encloses the in-plane points.
+The functions are `fit_plane` (with per-point covariances, returning `PlaneResult`), `fit_plane_pca`, and
+`fit_plane_irls` (runs PCA up to three trimming rounds, keeping points within $|n^\top p + d| \le \text{inlier\_m}$
+until the active set stabilizes or drops below 3 points). When the two smallest eigenvalues are closer than
+$10^{-12}$ the normal is undefined (a line or a blob, not a plane) and the fit fails (`PlaneError::Degenerate`
+in `fit_plane`). `fit_enclosing_rectangle_2d` searches a range of orientations for the minimum-area rectangle
+that encloses the in-plane points.
 
 ## Edge features
 
-`extract_lidar_edges` finds foreground depth discontinuities and intensity edges. Within each ring (or an
-elevation-quantised pseudo-ring when ring indices are omitted), returns are sorted by azimuth and compared
-with their immediate neighbours. Only the **foreground** (smaller-range) return at a depth jump is kept,
-so occluded background points do not bleed across silhouette edges.
+`extract_lidar_edges` takes `LidarRingReturn` samples and `LidarEdgeOptions`, discarding returns outside
+`[min_range_m, max_range_m]`. Within each `ring` (or elevation-quantized $0.5^\circ$ pseudo-ring when `ring`
+is `None`), returns are sorted by azimuth $\operatorname{atan2}(y, x)$ and compared against their immediate
+left/right neighbors:
+
+- **Depth edge:** flagged when a neighbor is farther by $\text{other\_range} - \text{cur\_range} > \max(\text{depth\_jump\_abs\_m},\ \text{depth\_jump\_rel}\cdot\text{cur\_range})$, keeping only the **foreground** (smaller-range) point so occluded background points do not bleed across silhouette edges.
+- **Intensity edge:** when `intensity_jump` is set and the neighbor's range differs by at most the depth threshold, flagged when $|I_{\text{cur}} - I_{\text{other}}| > \text{intensity\_jump}$.
+
+Each extracted `LidarEdgePoint` carries a normalized strength weight clamped to $[0.25, 1.0]$.
 
 ## Voxel maps
 
@@ -81,10 +98,17 @@ on the rayon schedule; the sequential path is bitwise-stable.
 
 ## Closed-form registration
 
-`align_kabsch` solves the least-squares rigid (and optionally similarity) alignment of two corresponded
-point sets in closed form (Umeyama, PAMI 1991). The best-fit rotation comes from the SVD of the cross
-covariance with the $\det(VU^\top)$ correction, which guarantees $\det R = +1$, a proper rotation and
-never a reflection, even for near-coplanar sets. Non-finite input is rejected with an error.
+`align_kabsch(src, dst, estimate_scale)` solves the least-squares rigid (or similarity) alignment minimizing
+$\sum_i \|s R\,\text{src}_i + t - \text{dst}_i\|^2$ (Umeyama, PAMI 1991):
+
+1. Validate $N \ge 3$ (`LidarError::TooFewPoints`) and matching lengths (`LidarError::SizeMismatch`), then
+   compute centroids $\bar{s}, \bar{d}$ and centered cross-covariance $C = \sum_i (\text{src}_i - \bar{s})(\text{dst}_i - \bar{d})^\top$.
+2. Factor $C = U \Sigma V^\top$ (`LidarError::SvdFailed` / `LidarError::NonFinite`), verify rank $\ge 2$
+   (`LidarError::Degenerate`), and set $R = V\,\mathrm{diag}(1, 1, \det(VU^\top))\,U^\top$ so $\det R = +1$
+   (a proper rotation, never a reflection).
+3. If `estimate_scale` is true, set $s = \mathrm{tr}(R C) / \sum_i \|\text{src}_i - \bar{s}\|^2$; otherwise $s = 1$.
+4. Recover the translation $t = \bar{d} - s R\,\bar{s}$.
+
 `nearest_neighbors` returns, for each query point, the index of its nearest reference point and the distance to it.
 
 ## References

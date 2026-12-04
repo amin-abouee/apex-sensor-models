@@ -29,20 +29,58 @@ gravity magnitude and the accelerometer scale factors. `ImuMeasurement` is a tim
 ## Midpoint preintegration
 
 `ImuPreintegration` accumulates the measurements between $t_0$ and $t_1$ with midpoint integration,
-following the OKVIS2-X formulation. Every accumulated quantity is expressed in the body frame at $t_0$, so
-the result does not depend on the global pose of the first keyframe. Bias-corrected readings are
+following the OKVIS2-X formulation. Every accumulated quantity is expressed in the **body frame at $t_0$**, so
+the result does not depend on the global pose of the first keyframe.
 
-$$
-\hat\omega = \omega_m - b_g, \qquad \hat a = a_m - b_a
-$$
+Given ordered samples `[t_0_meas, t_1_meas]` overlapping `[t_0, t_1]`, each step executes:
 
-and the increments $\Delta R$, $\Delta v$, $\Delta p$ are integrated across each sample interval. The
-increment is exposed as an $\mathrm{SE}_2(3)$ element through `delta_se23()` (and as $\mathrm{SGal}(3)$
-through `delta_sgal3()`), which is what the solver's IMU factors consume.
+1. **Boundary interpolation and saturation check.** At the start ($t_0$) and end ($t_1$) of the interval,
+   raw gyroscope, accelerometer, and temperature readings are linearly interpolated onto the boundary. If any
+   axis of the interval endpoints exceeds `g_max` or `a_max`, the corresponding noise variance multiplier is
+   scaled by $100\times$.
+2. **Calibrated sensor evaluation.** Using the midpoint raw readings $(\omega_m, a_m)$ and relative
+   temperature $T_{\text{rel}} = T(t) - T(t_0)$ around the 26-DoF calibration reference, true body-frame rates
+   and specific forces are
+   $$
+   \begin{aligned}
+   \omega_{\text{true}} &= R_{bs}\big((I + G)\,\omega_m + T_{\text{rel}}\,(g_t \odot \omega_m) - b_g\big), \\
+   a_{\text{true}} &= R_{bs}\big((a_m + s_{a,\text{cal}} \odot a_m + \mathrm{sym}(c)\,a_m + a_r \times a_m - b_a) \oslash s_a\big).
+   \end{aligned}
+   $$
+   (For uncalibrated integration, $G = 0$, $s_{a,\text{cal}} = c = a_r = g_t = 0$, leaving
+   $\omega_{\text{true}} = R_{bs}(\omega_m - b_g)$ and $a_{\text{true}} = R_{bs}((a_m - b_a) \oslash s_a)$.)
+3. **Quaternion and midpoint rotation update.** With $\phi = \tfrac{1}{2}\|\omega_{\text{true}}\|\Delta t$,
+   $$
+   \delta q = \begin{bmatrix}\cos\phi \\ \mathrm{sinc}(\phi)\,\tfrac{1}{2}\omega_{\text{true}}\Delta t\end{bmatrix},
+   \qquad \Delta q_{k+1} = \Delta q_k \cdot \delta q,
+   \qquad C_{\text{mid}} = \tfrac{1}{2}(C_k + C_{k+1}).
+   $$
+4. **Velocity and position integration.**
+   $$
+   \begin{aligned}
+   C_{\text{int}} &\mathrel{+}= C_{\text{mid}}\,\Delta t, &
+   C_{\text{dint}} &\mathrel{+}= C_{\text{int,old}}\,\Delta t + \tfrac{1}{2} C_{\text{mid}}\,\Delta t^2, \\
+   \Delta v &\mathrel{+}= C_{\text{mid}}\,a_{\text{true}}\,\Delta t, &
+   \Delta p &\mathrel{+}= \Delta v_{\text{old}}\,\Delta t + \tfrac{1}{2} C_{\text{mid}}\,a_{\text{true}}\,\Delta t^2.
+   \end{aligned}
+   $$
+   The quadratic position coefficient is $\tfrac{1}{2}$ (not OKVIS's $\tfrac{1}{4}$) because $C_{\text{mid}}$ is
+   already the average $\tfrac{1}{2}(C_k + C_{k+1})$ rather than a sum.
+5. **Sub-Jacobian propagation.** With $\mathbf{J}_r = \mathbf{J}_r(\omega_{\text{true}}\Delta t)$ in $\mathrm{SO}(3)$,
+   the $t_1$-frame (`cross`) and $t_0$-frame (`dalpha_db_g`) rotation-bias Jacobians advance via
+   $\text{cross}_{k+1} = \delta R^\top \text{cross}_k + \mathbf{J}_r R_{bs}\Delta t$ and
+   `dalpha_db_g` $\mathrel{+}= C_{k+1}\mathbf{J}_r R_{bs}\Delta t$, feeding midpoint updates for `dv_db_g`,
+   `dp_db_g`, and the 26-DoF calibration sub-Jacobians.
 
-The constructors validate the interval: `try_new*` return an error for a non-finite or non-forward
-interval (`NonPositiveInterval`) and for measurements that do not overlap it (`EmptyIntegration`). Use the
-`try_new*` forms on external data; `new*` are the infallible-looking conveniences for inputs you control.
+The increment is exposed as an $\mathrm{SE}_2(3)$ element through `delta_se23()` (and as $\mathrm{SGal}(3)$
+through `delta_sgal3()`), which the solver's IMU factors consume. `ImuPreintegration::propagation` provides
+the matching dead-reckoning helper for propagating an `SE3` pose and `SpeedAndBias` forward in world frame
+with gravity $[0, 0, g]^\top$.
+
+The constructors validate the interval: `try_new*` return `PreintegrationError::NonPositiveInterval` for a
+non-finite or non-forward interval and `PreintegrationError::EmptyIntegration` when measurements do not
+overlap `[t_0, t_1]` (wrapping into `ImuError::Preintegration`). Use `try_new*` on external data; `new*`
+are conveniences for validated inputs.
 
 ## Covariance
 
@@ -64,9 +102,9 @@ re-integrating. The accessors carry the Jacobians of the increments with respect
 
 | Accessors | Increment | With respect to |
 |---|---|---|
-| `dalpha_db_g`, `dtheta_db_g` | rotation | gyroscope bias |
+| `dalpha_db_g` ($t_0$ left-tangent), `dtheta_db_g` ($= -\Delta R^\top \text{dalpha\_db\_g}$, right-tangent) | rotation | gyroscope bias |
 | `dv_db_g`, `dp_db_g` | velocity, position | gyroscope bias |
-| `dv_db_a`, `dp_db_a` | velocity, position | accelerometer bias |
+| `dv_db_a` ($= C_{\text{int}} R_{bs}\operatorname{diag}(1/s_a)$), `dp_db_a` ($= C_{\text{dint}} R_{bs}\operatorname{diag}(1/s_a)$) | velocity, position | accelerometer bias (magnitude; sign applied at call site) |
 
 `redo_preintegration` re-integrates the stored measurements around a new bias linearization point, and
 `append` extends an interval with later samples.
@@ -104,10 +142,11 @@ matrix (factory values are up to 1.5 % off the identity on the gyroscope) and th
 hundredths of $\mathrm{m/s^2}$ and a few thousandths of $\mathrm{rad/s}$.
 
 - `ImuChannelRectifier` precomputes $M^{-1}$ and $b$ so many samples are rectified without inverting
-  $M$ on every reading; `try_rectifier` fails when $M$ is singular.
-- `ImuRectification` holds the accelerometer and gyroscope channels; `ImuRectification::parse` reads the
-  factory `calib_json` text and needs the `json` feature.
-- The calibration also gives each sensor's time offset to the device clock. It is **reported but not
+  $M$ on every reading; `try_rectifier` returns `None` when $M$ is singular.
+- `ImuRectification` holds the `accelerometer` and `gyroscope` channels plus `device_from_imu: Option<Isometry3<f64>>`
+  ($T_{\text{Device,Imu}}$); `ImuRectification::parse` reads the factory `calib_json` text (needs the `json`
+  feature) and returns `ImuError::FactoryCalibration` when a required entry is missing or singular.
+- The calibration also gives each sensor's `time_offset_s` to the device clock. It is **reported but not
   applied** here.
 
 Extracting `calib_json` from a VRS recording is the job of

@@ -48,7 +48,10 @@ $$
 and the pixel is
 
 $$
-u = f_x (x_r + t_x + s_x) + c_x, \qquad v = f_y (y_r + t_y + s_y) + c_y .
+\begin{aligned}
+u &= f_x (x_r + t_x + s_x) + c_x, \\
+v &= f_y (y_r + t_y + s_y) + c_y .
+\end{aligned}
 $$
 
 **Validity.** $z \ge \epsilon_g$, else `PointBehindCamera`. On the axis
@@ -73,6 +76,22 @@ The unit ray is $(\sin\theta\, \boldsymbol{\xi}/\lVert\boldsymbol{\xi}\rVert,\ \
 A pixel whose angle would reach $\pi/2$ is **rejected** with
 `UnprojectionError::RadiusOutOfDomain`, never clamped: the model ends there, and `project` needs
 $z \ge \epsilon_g$.
+
+**Jacobian.** With $J_\pi$ the point Jacobian (see *Point Jacobian*) evaluated
+at the unit ray $\mathbf{p} = \mathbf{r}$, and $B$ an orthonormal basis of the
+tangent plane $\mathbf{r}^{\perp}$,
+
+$$
+\frac{\partial \mathbf{r}}{\partial (u, v)} = B\,(J_\pi B)^{-1},
+\qquad
+B = [\mathbf{b}_1\ \mathbf{b}_2],\quad
+\mathbf{b}_1 = \frac{\mathbf{r} \times \mathbf{e}_z}{\lVert \mathbf{r} \times \mathbf{e}_z \rVert},\quad
+\mathbf{b}_2 = \mathbf{r} \times \mathbf{b}_1,
+$$
+
+with $\mathbf{b}_1 = \mathbf{e}_x$ on the optical axis. It is the $3 \times 2$
+derivative of `unproject`, orthogonal to $\mathbf{r}$ because the ray is a unit
+vector.
 
 ## Point Jacobian
 
@@ -115,6 +134,17 @@ Columns follow the parameter order. With $\mathbf{d} = \boldsymbol{\xi} + \mathb
 | $s_0, s_1$ | $(f_x r_d^2, 0),\ (f_x r_d^4, 0)$ |
 | $s_2, s_3$ | $(0, f_y r_d^2),\ (0, f_y r_d^4)$ |
 
+## Linear Estimation
+
+Not provided. `Fisheye624Camera` has no `linear_estimation`; use
+[Conversion](./conversion.md), which fits the model with Levenberg-Marquardt
+over the analytic `jacobian_intrinsics` above.
+
+With the radial coefficients and focal lengths fixed, the pixel is linear in
+$(p_0, p_1, s_0 \dots s_3)$ and $(c_x, c_y)$; with the distortion fixed it is
+linear in $(f_x, f_y, c_x, c_y)$. The crate does not expose that alternating
+step.
+
 ## Example
 
 ```rust
@@ -128,17 +158,7 @@ let ray = camera.unproject(&pixel)?;            // back to the unit ray
 let j = camera.jacobian_intrinsics(&Vector3::new(0.3, -0.2, 1.0));  // 2 x 16
 ```
 
-## Relation to other models
-
-| This model with … | is |
-|---|---|
-| $k_4 = k_5 = 0$, $p = s = 0$ | [Kannala-Brandt](./kannala-brandt.md) with $k_{1..4} = k_{0..3}$, exactly |
-| $s = 0$ | [Fisheye62](./fisheye62.md), exactly |
-
-Both are `From` conversions that lose nothing; see [Conversion](./conversion.md)
-for fitting to models that cannot hold it exactly.
-
-## Source
+## References
 
 The model, its parameter order and the two Newton inversions are Meta's
 Project Aria models:
@@ -147,6 +167,7 @@ Project Aria models:
 - `core/calibration/camera_projections/FisheyeRadTanThinPrism.h`
   (`Fisheye624 = FisheyeRadTanThinPrism<6, true, true, true>`), in
   [facebookresearch/projectaria_tools](https://github.com/facebookresearch/projectaria_tools).
+- Kannala, J. & Brandt, S. S. (2006). *A Generic Camera Model and Calibration Method for Conventional, Wide-Angle, and Fish-Eye Lenses*. IEEE TPAMI 28(8), 1335–1340.
 
 This crate is an independent implementation with analytic Jacobians. Its tests
 compare projection against values computed from the reference's formulas, the

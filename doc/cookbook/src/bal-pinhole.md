@@ -29,8 +29,14 @@ coordinates $x' = x/(-z)$, $y' = y/(-z)$ and their squared radius
 $r^2 = x'^2 + y'^2$. The radial factor and pixel are
 
 $$
-D = 1 + k_1 r^2 + k_2 r^4, \qquad
-u = f \, D \, x', \qquad v = f \, D \, y' .
+D = 1 + k_1 r^2 + k_2 r^4 .
+$$
+
+$$
+\begin{aligned}
+u &= f \, D \, x', \\
+v &= f \, D \, y' .
+\end{aligned}
 $$
 
 There is no $c_x, c_y$ offset — the principal point sits at the image origin.
@@ -53,6 +59,22 @@ $$
 
 **Validity.** None beyond the fixed number of iterations; the radial inverse is
 well conditioned for the small BAL distortion coefficients.
+
+**Jacobian.** With $J_\pi$ the point Jacobian (see *Point Jacobian*) evaluated
+at the unit ray $\mathbf{p} = \mathbf{r}$, and $B$ an orthonormal basis of the
+tangent plane $\mathbf{r}^{\perp}$,
+
+$$
+\frac{\partial \mathbf{r}}{\partial (u, v)} = B\,(J_\pi B)^{-1},
+\qquad
+B = [\mathbf{b}_1\ \mathbf{b}_2],\quad
+\mathbf{b}_1 = \frac{\mathbf{r} \times \mathbf{e}_z}{\lVert \mathbf{r} \times \mathbf{e}_z \rVert},\quad
+\mathbf{b}_2 = \mathbf{r} \times \mathbf{b}_1,
+$$
+
+with $\mathbf{b}_1 = \mathbf{e}_x$ on the optical axis. It is the $3 \times 2$
+derivative of `unproject`, orthogonal to $\mathbf{r}$ because the ray is a unit
+vector.
 
 <a id="jacobians"></a>
 ## Point Jacobian

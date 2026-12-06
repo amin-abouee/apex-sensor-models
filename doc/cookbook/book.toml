@@ -9,5 +9,12 @@ description = "Mathematical reference for the camera, IMU and LiDAR models in ap
 build-dir = "book"
 create-missing = true
 
+[output.html]
+# mdbook picks preferred-dark-theme, not default-theme, when the OS asks for
+# dark, so both are needed for coal to be the theme everyone lands on.
+default-theme = "coal"
+preferred-dark-theme = "coal"
+additional-css = ["theme/equations.css", "theme/blocks.css", "theme/rust-highlight.css"]
+
 [preprocessor.katex]
 after = ["links"]

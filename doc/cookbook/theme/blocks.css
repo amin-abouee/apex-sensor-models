@@ -1,0 +1,12 @@
+/*
+ * Fenced code blocks.
+ *
+ * Same surface as tables and equation boxes so every block reads as the same
+ * material. mdbook puts the highlight.js surface on the <code> child and 1rem
+ * of padding on it, so the background and radius belong there too.
+ */
+
+main pre > code.hljs {
+  background: var(--table-alternate-bg);
+  border-radius: 4px;
+}

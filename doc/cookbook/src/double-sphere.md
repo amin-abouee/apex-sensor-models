@@ -32,7 +32,14 @@ $$
 D = \alpha\, d_2 + (1 - \alpha)\, w,
 $$
 
-and the pixel is $u = f_x \, x/D + c_x$, $v = f_y \, y/D + c_y$.
+and the pixel is
+
+$$
+\begin{aligned}
+u &= f_x \, \frac{x}{D} + c_x, \\
+v &= f_y \, \frac{y}{D} + c_y .
+\end{aligned}
+$$
 
 **Validity.** Define
 $w_1 = (1-\alpha)/\alpha$ if $\alpha > \tfrac12$, else $w_1 = \alpha/(1-\alpha)$,
@@ -63,6 +70,22 @@ unit ray.
 **Validity.** For $\alpha > \tfrac12$ a real solution requires
 $r^2 \le \dfrac{1}{2\alpha - 1}$; otherwise (or when $m_z^2 + r^2 < \epsilon_g$)
 the point is `PointOutsideImage`.
+
+**Jacobian.** With $J_\pi$ the point Jacobian (see *Point Jacobian*) evaluated
+at the unit ray $\mathbf{p} = \mathbf{r}$, and $B$ an orthonormal basis of the
+tangent plane $\mathbf{r}^{\perp}$,
+
+$$
+\frac{\partial \mathbf{r}}{\partial (u, v)} = B\,(J_\pi B)^{-1},
+\qquad
+B = [\mathbf{b}_1\ \mathbf{b}_2],\quad
+\mathbf{b}_1 = \frac{\mathbf{r} \times \mathbf{e}_z}{\lVert \mathbf{r} \times \mathbf{e}_z \rVert},\quad
+\mathbf{b}_2 = \mathbf{r} \times \mathbf{b}_1,
+$$
+
+with $\mathbf{b}_1 = \mathbf{e}_x$ on the optical axis. It is the $3 \times 2$
+derivative of `unproject`, orthogonal to $\mathbf{r}$ because the ray is a unit
+vector.
 
 <a id="jacobians"></a>
 ## Point Jacobian

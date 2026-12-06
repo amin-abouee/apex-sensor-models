@@ -1,7 +1,7 @@
 <table>
   <tr>
     <td align="left" width="150">
-      <img src="assets/apex_sensor_models.png" alt="apex-sensor-models logo" width="130" />
+      <img src="assets/apex_sensor_models.png?raw=true" alt="apex-sensor-models logo" width="130" />
     </td>
     <td align="left" valign="middle">
       <h1>apex-sensor-models</h1>
@@ -9,6 +9,9 @@
     </td>
   </tr>
 </table>
+
+**Cookbook:** https://amin-abouee.github.io/apex-sensor-models/ — projection equations,
+Jacobian derivations and references for every model.
 
 ## Modules
 
@@ -79,7 +82,7 @@ and prose now uses inline `$...$` math throughout.
 ## Cookbook
 
 For the full mathematical formulations, Jacobian derivations, and references, see the
-[apex-sensor-models cookbook](doc/cookbook/src/introduction.md). The cookbook is the
+[apex-sensor-models cookbook](https://amin-abouee.github.io/apex-sensor-models/). The cookbook is the
 canonical source for projection equations, unprojection strategies, parameter layouts,
 and validation rules. The per-model source files link back to the relevant chapter.
 
@@ -261,7 +264,7 @@ See the cookbook chapter *Conversion*.
 ## Mathematical Background
 
 Coordinate conventions, projection / unprojection equations, and the full Jacobian
-derivations live in the [cookbook](doc/cookbook/src/introduction.md). All models
+derivations live in the [cookbook](https://amin-abouee.github.io/apex-sensor-models/). All models
 follow the standard computer vision RDF frame (`+Z` forward) except for the BAL Pinhole
 family, which uses the Bundler convention (`-Z` forward).
 
@@ -526,7 +529,7 @@ other factors that turn them into residuals, including the bundle-adjustment typ
 ## References
 
 The full bibliography (primary, academic, and survey references) lives in the
-[cookbook references page](doc/cookbook/src/references.md).
+[cookbook references page](https://amin-abouee.github.io/apex-sensor-models/references.html).
 
 
 ## License

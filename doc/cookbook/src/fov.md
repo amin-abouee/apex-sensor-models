@@ -31,8 +31,16 @@ r_d =
 \end{cases}
 $$
 
-and the pixel is $u = f_x \, r_d \, x + c_x$, $v = f_y \, r_d \, y + c_y$ (note
-$r_d$ already carries the $1/r$ factor, so it multiplies $x$ and $y$ directly).
+and the pixel is
+
+$$
+\begin{aligned}
+u &= f_x \, r_d \, x + c_x, \\
+v &= f_y \, r_d \, y + c_y ,
+\end{aligned}
+$$
+
+where $r_d$ already carries the $1/r$ factor, so it multiplies $x$ and $y$ directly.
 
 **Validity.** The depth must satisfy $z \ge \epsilon_g$, else
 `ProjectionError::OutOfDomain`. The parameter is constrained to $0 < \omega \le \pi$
@@ -58,6 +66,22 @@ $$
 
 **Validity.** If $r_d < \epsilon_g$ the ray is exactly $(0, 0, 1)$. The inverse
 is otherwise closed-form on $r_d \, \omega < \pi/2$ (where $\tan$ stays finite).
+
+**Jacobian.** With $J_\pi$ the point Jacobian (see *Point Jacobian*) evaluated
+at the unit ray $\mathbf{p} = \mathbf{r}$, and $B$ an orthonormal basis of the
+tangent plane $\mathbf{r}^{\perp}$,
+
+$$
+\frac{\partial \mathbf{r}}{\partial (u, v)} = B\,(J_\pi B)^{-1},
+\qquad
+B = [\mathbf{b}_1\ \mathbf{b}_2],\quad
+\mathbf{b}_1 = \frac{\mathbf{r} \times \mathbf{e}_z}{\lVert \mathbf{r} \times \mathbf{e}_z \rVert},\quad
+\mathbf{b}_2 = \mathbf{r} \times \mathbf{b}_1,
+$$
+
+with $\mathbf{b}_1 = \mathbf{e}_x$ on the optical axis. It is the $3 \times 2$
+derivative of `unproject`, orthogonal to $\mathbf{r}$ because the ray is a unit
+vector.
 
 <a id="jacobians"></a>
 ## Point Jacobian

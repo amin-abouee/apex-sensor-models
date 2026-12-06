@@ -33,8 +33,10 @@ $$
 Spreading $f(\theta)$ along the image-plane unit direction $(x/r_p,\, y/r_p)$,
 
 $$
-u = c_x + f(\theta)\, \frac{x}{r_p}, \qquad
-v = c_y + f(\theta)\, \frac{y}{r_p} .
+\begin{aligned}
+u &= c_x + f(\theta)\, \frac{x}{r_p}, \\
+v &= c_y + f(\theta)\, \frac{y}{r_p} .
+\end{aligned}
 $$
 
 **Validity.** The depth must satisfy $z \ge \epsilon_g$ (`MIN_DEPTH`), else
@@ -57,6 +59,22 @@ $$
 
 **Validity.** If $r_d < \epsilon_g$ the ray is $(0, 0, 1)$. If Newton-Raphson
 returns a non-finite or negative $\theta$, the inverse raises `UnprojectionError::Diverged`.
+
+**Jacobian.** With $J_\pi$ the point Jacobian (see *Point Jacobian*) evaluated
+at the unit ray $\mathbf{p} = \mathbf{r}$, and $B$ an orthonormal basis of the
+tangent plane $\mathbf{r}^{\perp}$,
+
+$$
+\frac{\partial \mathbf{r}}{\partial (u, v)} = B\,(J_\pi B)^{-1},
+\qquad
+B = [\mathbf{b}_1\ \mathbf{b}_2],\quad
+\mathbf{b}_1 = \frac{\mathbf{r} \times \mathbf{e}_z}{\lVert \mathbf{r} \times \mathbf{e}_z \rVert},\quad
+\mathbf{b}_2 = \mathbf{r} \times \mathbf{b}_1,
+$$
+
+with $\mathbf{b}_1 = \mathbf{e}_x$ on the optical axis. It is the $3 \times 2$
+derivative of `unproject`, orthogonal to $\mathbf{r}$ because the ray is a unit
+vector.
 
 <a id="jacobians"></a>
 ## Point Jacobian

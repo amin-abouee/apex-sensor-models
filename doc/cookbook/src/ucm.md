@@ -30,8 +30,10 @@ $$
 and the pixel is
 
 $$
-u = f_x \, \frac{x}{D} + c_x, \qquad
-v = f_y \, \frac{y}{D} + c_y .
+\begin{aligned}
+u &= f_x \, \frac{x}{D} + c_x, \\
+v &= f_y \, \frac{y}{D} + c_y .
+\end{aligned}
 $$
 
 **Validity.** Define the sphere half-angle bound
@@ -66,6 +68,22 @@ ray.
 **Validity.** For $\alpha > \tfrac12$ a real solution exists only on the disc
 $r^2 \le \dfrac{\gamma^2}{2\alpha - 1}$; outside it the point is
 `PointOutsideImage`. For $\alpha \le \tfrac12$ the inverse is unconstrained.
+
+**Jacobian.** With $J_\pi$ the point Jacobian (see *Point Jacobian*) evaluated
+at the unit ray $\mathbf{p} = \mathbf{r}$, and $B$ an orthonormal basis of the
+tangent plane $\mathbf{r}^{\perp}$,
+
+$$
+\frac{\partial \mathbf{r}}{\partial (u, v)} = B\,(J_\pi B)^{-1},
+\qquad
+B = [\mathbf{b}_1\ \mathbf{b}_2],\quad
+\mathbf{b}_1 = \frac{\mathbf{r} \times \mathbf{e}_z}{\lVert \mathbf{r} \times \mathbf{e}_z \rVert},\quad
+\mathbf{b}_2 = \mathbf{r} \times \mathbf{b}_1,
+$$
+
+with $\mathbf{b}_1 = \mathbf{e}_x$ on the optical axis. It is the $3 \times 2$
+derivative of `unproject`, orthogonal to $\mathbf{r}$ because the ray is a unit
+vector.
 
 <a id="jacobians"></a>
 ## Point Jacobian

@@ -1,0 +1,55 @@
+/*
+ * Rust syntax colors for the Coal theme.
+ *
+ * Scope is `.coal`, so the light, rust, navy and ayu themes keep the bundled
+ * highlight scheme and stay readable. Coal is the default theme (book.toml).
+ *
+ * Class names are the ones highlight.js 10.1.1 emits for its Rust grammar,
+ * verified against the bundled `highlight.js`:
+ *   comment keyword title class function built_in literal number string
+ *   symbol (lifetimes) meta (attributes)
+ * Palette: One Dark, tuned for coal's hsl(200, 7%, 8%) background.
+ */
+
+.coal .language-rust .hljs-comment {
+  color: #5c6370;
+  font-style: italic;
+}
+
+.coal .language-rust .hljs-keyword {
+  color: #c678dd;
+}
+
+/* `fn name` and any title not wrapped by a class/function span. */
+.coal .language-rust .hljs-title {
+  color: #61afef;
+}
+
+/* `struct Params`, `enum E`, `trait T` wrap the name in a class span. */
+.coal .language-rust .hljs-class .hljs-title {
+  color: #e5c07b;
+}
+
+.coal .language-rust .hljs-built_in {
+  color: #56b6c2;
+}
+
+/* `f64`, `u32`, `usize` are numbers; `Ok`, `Some` are literals. */
+.coal .language-rust .hljs-number,
+.coal .language-rust .hljs-literal {
+  color: #d19a66;
+}
+
+.coal .language-rust .hljs-string {
+  color: #98c379;
+}
+
+/* Lifetimes: 'a. */
+.coal .language-rust .hljs-symbol {
+  color: #e06c75;
+}
+
+/* Attributes: #[derive(Debug)]. */
+.coal .language-rust .hljs-meta {
+  color: #56b6c2;
+}

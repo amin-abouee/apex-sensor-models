@@ -26,8 +26,10 @@ Writing the normalised (retinal) coordinates as $x' = x/z$ and $y' = y/z$, the
 pinhole map applies the focal length and principal point directly:
 
 $$
-u = f_x \, \frac{x}{z} + c_x, \qquad
-v = f_y \, \frac{y}{z} + c_y .
+\begin{aligned}
+u &= f_x \, \frac{x}{z} + c_x, \\
+v &= f_y \, \frac{y}{z} + c_y .
+\end{aligned}
 $$
 
 Equivalently, with the calibration matrix
@@ -53,6 +55,22 @@ $$
 
 **Validity.** None — there is no iteration and no bounded domain, so the inverse
 never fails (its `Result` exists only for trait uniformity).
+
+**Jacobian.** With $J_\pi$ the point Jacobian (see *Point Jacobian*) evaluated
+at the unit ray $\mathbf{p} = \mathbf{r}$, and $B$ an orthonormal basis of the
+tangent plane $\mathbf{r}^{\perp}$,
+
+$$
+\frac{\partial \mathbf{r}}{\partial (u, v)} = B\,(J_\pi B)^{-1},
+\qquad
+B = [\mathbf{b}_1\ \mathbf{b}_2],\quad
+\mathbf{b}_1 = \frac{\mathbf{r} \times \mathbf{e}_z}{\lVert \mathbf{r} \times \mathbf{e}_z \rVert},\quad
+\mathbf{b}_2 = \mathbf{r} \times \mathbf{b}_1,
+$$
+
+with $\mathbf{b}_1 = \mathbf{e}_x$ on the optical axis. It is the $3 \times 2$
+derivative of `unproject`, orthogonal to $\mathbf{r}$ because the ray is a unit
+vector.
 
 <a id="jacobians"></a>
 ## Point Jacobian

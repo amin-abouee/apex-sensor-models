@@ -1,0 +1,22 @@
+/*
+ * Display equations ($$...$$) render as `.katex-display`. Boxing them keeps
+ * long derivations visually separate from prose, and the horizontal scroll
+ * stops wide matrices from pushing the page layout.
+ *
+ * Colors come from mdbook's own CSS variables, so the block follows whichever
+ * theme is active instead of being hardcoded for coal.
+ *
+ * `main` is not decoration: mdbook appends the KaTeX stylesheet after this
+ * file, and katex.min.css sets `.katex-display { margin: 1em 0 }` at the same
+ * specificity. One extra element keeps our rule winning.
+ */
+
+main .katex-display {
+  margin: 1.6em 0;
+  padding: 0.9em 1.2em;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: 1px solid var(--table-border-color);
+  border-radius: 4px;
+  background: var(--table-alternate-bg);
+}

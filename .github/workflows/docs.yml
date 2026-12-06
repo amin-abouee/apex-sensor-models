@@ -25,15 +25,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Install mdbook
-        uses: peaceiris/actions-mdbook@v2
-        with:
-          mdbook-version: latest
-
-      - name: Install mdbook-katex
+      - name: Install mdbook and mdbook-katex
         uses: taiki-e/install-action@v2
         with:
-          tool: mdbook-katex
+          tool: mdbook,mdbook-katex
 
       - name: Build cookbook
         run: mdbook build doc/cookbook

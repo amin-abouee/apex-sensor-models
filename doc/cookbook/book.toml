@@ -14,7 +14,12 @@ create-missing = true
 # dark, so both are needed for coal to be the theme everyone lands on.
 default-theme = "coal"
 preferred-dark-theme = "coal"
-additional-css = ["theme/equations.css", "theme/blocks.css", "theme/rust-highlight.css"]
+additional-css = [
+  "theme/equations.css",
+  "theme/blocks.css",
+  "theme/rust-highlight.css",
+  "theme/font.css",
+]
 
 [preprocessor.katex]
 after = ["links"]

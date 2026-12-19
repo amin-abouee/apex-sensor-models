@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: ["main"]
 
+permissions:
+  contents: read
+
 jobs:
   coverage:
     name: Test coverage
@@ -45,8 +48,9 @@ jobs:
         with:
           files: lcov.info
           token: ${{ secrets.CODECOV_TOKEN }}
-          fail_ci_if_error: false
-        # The repository upload token comes from the CODECOV_TOKEN secret
-        # (codecov.io → apex-sensor-models → Settings). Tokenless uploads are
-        # rate-limited and typically rejected, so the badge stays "unknown"
-        # until the secret is set and the workflow re-runs.
+          # A failed upload turns a push to main red. Pull requests stay green, so a
+          # Codecov outage or a fork without the secret cannot block them.
+          fail_ci_if_error: ${{ github.event_name == 'push' }}
+        # CODECOV_TOKEN is a repository secret holding the upload token from codecov.io
+        # (the apex-sensor-models repository token or the account's global one). Without it
+        # Codecov rejects the upload.
